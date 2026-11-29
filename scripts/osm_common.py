@@ -112,3 +112,29 @@ def member_rings(element: dict) -> tuple[list, list]:
             continue
         grouped[role].append([(node["lon"], node["lat"]) for node in member["geometry"]])
     return stitch_rings(grouped["outer"]), stitch_rings(grouped["inner"])
+
+
+def osm_name(tags: dict, osm_type: str, osm_id: int) -> str:
+    """Pick a display name the same way the original snapshot did."""
+    for key in ("name:ko", "name", "ref"):
+        value = tags.get(key)
+        if value:
+            return value
+    return f"OSM {osm_type} {osm_id}"
+
+
+def parse_height(tags: dict) -> float | None:
+    """Return a direct metre height, or None when the tag is absent or not plain metres.
+
+    Level counts are deliberately NOT converted: an estimated height would be
+    indistinguishable from a surveyed one once it reaches the map.
+    """
+    raw = tags.get("height")
+    if raw is None:
+        return None
+    text = str(raw).strip().removesuffix("m").strip()
+    try:
+        height = float(text)
+    except ValueError:
+        return None
+    return height if height > 0 else None
