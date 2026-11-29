@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private var microclimateCall: Call? = null
     private var is3d = true
     private var showHeatmap = true
+    private var showSatellite = true
 
     private var selectedMinutes = 14 * 60
     // 시각 카드의 "현재 시각"/"선택 시각": 날짜나 시각을 직접 고르면 false
@@ -113,6 +114,7 @@ class MainActivity : AppCompatActivity() {
                 mapStyle = style
                 layers = MapLayers(style)
                 updateLayerMode()
+                updateBaseMap()
                 requestBuildings()
                 requestDataDateThenRefresh()
             }
@@ -139,12 +141,14 @@ class MainActivity : AppCompatActivity() {
 
         binding.mapSettingsButton.setOnClickListener { mapSettings.show() }
         mapSettings.on3dPicked = { if (it != is3d) toggleViewMode() }
+        mapSettings.onSatellitePicked = { if (it != showSatellite) toggleBaseMap() }
         mapSettings.onHeatmapPicked = { if (it != showHeatmap) toggleLayerMode() }
         binding.compassButton.setOnClickListener {
             map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 400)
         }
         mapSettings.show3d(is3d)
         updateLayerMode()
+        updateBaseMap()
     }
 
     private fun toggleViewMode() {
@@ -232,6 +236,18 @@ class MainActivity : AppCompatActivity() {
         return layers?.buildings?.buildingAt(map, screen, search.buildings)
     }
 
+    private fun toggleBaseMap() {
+        showSatellite = !showSatellite
+        updateBaseMap()
+    }
+
+    // 위성사진은 기본 지도 위, 라벨 아래에 깔아서 도로명·건물명은 그대로 보이게 한다.
+    private fun updateBaseMap() {
+        mapSettings.showSatellite(showSatellite)
+        layers?.satellite?.setVisible(showSatellite)
+        layers?.heatmap?.setOverSatellite(showSatellite)
+    }
+
     // 지도가 돌아간 만큼 바늘을 반대로 돌려 늘 북쪽을 가리키게 한다.
     private fun updateCompass() {
         val bearing = map?.cameraPosition?.bearing ?: 0.0
@@ -305,7 +321,10 @@ class MainActivity : AppCompatActivity() {
             onError = { code -> if (code == 404) showNotObservedYet() },
             parse = UtciHeatmap::fromResponse,
         ) { root, heatmap ->
-            if (layers?.heatmap?.show(heatmap) == true) updateLayerMode()
+            if (layers?.heatmap?.show(heatmap) == true) {
+                updateLayerMode()
+                updateBaseMap()
+            }
             val weather = root.getJSONObject("weather")
             val observedAt = OffsetDateTime.parse(weather.getString("observed_at"))
                 .atZoneSameInstant(SEOUL_ZONE).toLocalDateTime()

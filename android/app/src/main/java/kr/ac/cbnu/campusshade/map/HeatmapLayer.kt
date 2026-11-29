@@ -11,7 +11,8 @@ import org.maplibre.android.style.sources.ImageSource
 
 /**
  * The felt-temperature (UTCI) image, one pixel per grid cell. It is added on
- * the first response, under the shadows (which it replaces).
+ * the first response, under the shadows (which it replaces) and over the
+ * satellite photos.
  */
 class HeatmapLayer(private val style: Style) {
     /** Draws [heatmap]; true when this added the layer, which then still needs its visibility and opacity. */
@@ -35,5 +36,12 @@ class HeatmapLayer(private val style: Style) {
 
     fun setVisible(visible: Boolean) {
         style.getLayer(MapStyle.HEATMAP_LAYER)?.setProperties(visibleIf(visible))
+    }
+
+    // 위성사진 위에서는 나무·지붕이 비쳐 보이도록 더 투명하게
+    fun setOverSatellite(overSatellite: Boolean) {
+        style.getLayer(MapStyle.HEATMAP_LAYER)?.setProperties(
+            rasterOpacity(if (overSatellite) MapStyle.HEATMAP_OPACITY_ON_SATELLITE else MapStyle.HEATMAP_OPACITY)
+        )
     }
 }
