@@ -1,7 +1,10 @@
 package kr.ac.cbnu.campusshade
 
+import android.app.DatePickerDialog
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -11,6 +14,7 @@ import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.ui.Legend
 import kr.ac.cbnu.campusshade.ui.MapSettingsSheet
+import kr.ac.cbnu.campusshade.ui.TimeSheet
 import okhttp3.Call
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -34,6 +38,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var api: ApiClient
     private lateinit var mapSettings: MapSettingsSheet
     private lateinit var legend: Legend
+    // 시각 선택과 지도 설정은 바텀시트에 담는다. 한 번 만들어 두고 다시 연다.
+    private lateinit var timeSheet: TimeSheet
+    private val handler = Handler(Looper.getMainLooper())
     private var map: MapLibreMap? = null
     private var mapStyle: Style? = null
     private var layers: MapLayers? = null
@@ -42,12 +49,19 @@ class MainActivity : AppCompatActivity() {
     private var is3d = true
     private var showHeatmap = true
 
+    private var selectedMinutes = 14 * 60
+    // 시각 카드의 "현재 시각"/"선택 시각": 날짜나 시각을 직접 고르면 false
+    private var followingNow = true
+
     // Shadows and felt temperature are shown for today when the server keeps its
-    // weather current (API허브), otherwise for the last fully observed day
-    // (/api/weather/period), at the time of day now.
+    // weather current (API허브), otherwise for the last fully observed day.
     private var dataDate: LocalDate = LocalDate.now(SEOUL_ZONE)
-    private var selectedMinutes = currentMinutes()
+    // The date "현재 시각" returns to, and the range the date picker allows;
+    // both come from /api/weather/period.
+    private var defaultDate: LocalDate = dataDate
+    private var firstDate: LocalDate? = null
     private var latestObservation: LocalDateTime? = null
+    private val debounceRequest = Runnable { requestForSelectedTime() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 지도는 상태바·내비게이션바 아래까지 그리고, 밝은 지도 위라 바 아이콘은 어둡게 둔다.
@@ -70,7 +84,10 @@ class MainActivity : AppCompatActivity() {
         api = ApiClient(this) { binding.statusText.text = it }
         mapSettings = MapSettingsSheet(this)
         legend = Legend(binding.legend)
+        timeSheet = TimeSheet(this, binding)
+        setToCurrentTime(requestImmediately = false)
         configureControls()
+        updateDataDateLabel()
         binding.mapView.getMapAsync { mapLibreMap ->
             map = mapLibreMap
             mapLibreMap.cameraPosition = CameraPosition.Builder()
@@ -95,6 +112,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun configureControls() {
+        timeSheet.onSlide = { progress, fromUser ->
+            selectedMinutes = START_MINUTES + progress
+            if (fromUser) followingNow = false
+            updateTimeLabel()
+            // APP-05: ask again 400 ms after the slider stops.
+            if (fromUser) {
+                handler.removeCallbacks(debounceRequest)
+                handler.postDelayed(debounceRequest, 400)
+            }
+        }
+        timeSheet.onNow = {
+            dataDate = defaultDate
+            setToCurrentTime(requestImmediately = true)
+            updateDataDateLabel()
+        }
+        timeSheet.onPickDate = { pickDate() }
+
         binding.mapSettingsButton.setOnClickListener { mapSettings.show() }
         mapSettings.on3dPicked = { if (it != is3d) toggleViewMode() }
         mapSettings.onHeatmapPicked = { if (it != showHeatmap) toggleLayerMode() }
@@ -129,6 +163,49 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun pickDate() {
+        DatePickerDialog(
+            this,
+            { _, year, month, day ->
+                dataDate = LocalDate.of(year, month + 1, day)
+                followingNow = false
+                updateDataDateLabel()
+                requestForSelectedTime()
+            },
+            dataDate.year,
+            dataDate.monthValue - 1,
+            dataDate.dayOfMonth,
+        ).apply {
+            firstDate?.let { datePicker.minDate = it.toEpochMillis() }
+            datePicker.maxDate = defaultDate.toEpochMillis()
+        }.show()
+    }
+
+    private fun LocalDate.toEpochMillis(): Long = atStartOfDay(SEOUL_ZONE).toInstant().toEpochMilli()
+
+    private fun setToCurrentTime(requestImmediately: Boolean) {
+        val now = LocalDateTime.now(SEOUL_ZONE)
+        selectedMinutes = (now.hour * 60 + now.minute).coerceIn(START_MINUTES, END_MINUTES)
+        followingNow = true
+        timeSheet.setProgress(selectedMinutes - START_MINUTES)
+        updateTimeLabel()
+        if (requestImmediately) requestForSelectedTime()
+    }
+
+    private fun updateTimeLabel() {
+        timeSheet.showSelectedTime(selectedMinutes)
+        updateTimeCard()
+    }
+
+    private fun updateTimeCard() {
+        timeSheet.showCard(followingNow, selectedMinutes, dataDate, LocalDate.now(SEOUL_ZONE))
+    }
+
+    private fun updateDataDateLabel(observedAt: LocalDateTime? = null) {
+        timeSheet.showDataDate(dataDate, LocalDate.now(SEOUL_ZONE), observedAt)
+        updateTimeCard()
+    }
+
     // 지도가 돌아간 만큼 바늘을 반대로 돌려 늘 북쪽을 가리키게 한다.
     private fun updateCompass() {
         val bearing = map?.cameraPosition?.bearing ?: 0.0
@@ -150,12 +227,16 @@ class MainActivity : AppCompatActivity() {
             val latest = OffsetDateTime.parse(root.getString("latest_observation"))
                 .atZoneSameInstant(SEOUL_ZONE).toLocalDateTime()
             latestObservation = latest
+            firstDate = OffsetDateTime.parse(root.getString("start"))
+                .atZoneSameInstant(SEOUL_ZONE).toLocalDate()
             val today = LocalDate.now(SEOUL_ZONE)
-            dataDate = if (root.getBoolean("realtime") && latest.toLocalDate() == today) {
+            defaultDate = if (root.getBoolean("realtime") && latest.toLocalDate() == today) {
                 today
             } else {
                 LocalDate.parse(root.getString("latest_full_date"))
             }
+            dataDate = defaultDate
+            updateDataDateLabel()
             requestForSelectedTime()
         }
     }
@@ -201,6 +282,7 @@ class MainActivity : AppCompatActivity() {
             val weather = root.getJSONObject("weather")
             val observedAt = OffsetDateTime.parse(weather.getString("observed_at"))
                 .atZoneSameInstant(SEOUL_ZONE).toLocalDateTime()
+            updateDataDateLabel(observedAt)
             val summary = root.getJSONObject("summary")
             val airTemp = weather.getDouble("air_temp_c")
             val sunUp = root.getJSONObject("solar").getDouble("altitude") > 0
@@ -237,7 +319,9 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         shadowCall?.cancel()
         microclimateCall?.cancel()
+        timeSheet.dismiss()
         mapSettings.dismiss()
+        handler.removeCallbacksAndMessages(null)
         binding.mapView.onDestroy()
         super.onDestroy()
     }
@@ -255,10 +339,5 @@ class MainActivity : AppCompatActivity() {
         // APP-05: the time of day runs 06:00–20:00.
         private const val START_MINUTES = 6 * 60
         private const val END_MINUTES = 20 * 60
-
-        private fun currentMinutes(): Int {
-            val now = LocalDateTime.now(SEOUL_ZONE)
-            return (now.hour * 60 + now.minute).coerceIn(START_MINUTES, END_MINUTES)
-        }
     }
 }

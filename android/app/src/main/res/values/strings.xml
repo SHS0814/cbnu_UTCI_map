@@ -2,6 +2,20 @@
 <resources>
     <string name="app_name">CBNU UTCI Map</string>
 
+    <!-- 시각 선택 -->
+    <string name="selected_time">선택 시간: %1$02d:%2$02d</string>
+    <string name="clock_time">%1$02d:%2$02d</string>
+    <string name="time_now">현재 시각</string>
+    <string name="time_selected">선택 시각</string>
+    <string name="time_sheet_title">날짜와 시각</string>
+    <string name="data_date">%1$s 기상청 청주 관측 기준 · 추정치</string>
+    <string name="data_date_observed">%1$s · 기상청 청주 %2$s 관측 기준 · 추정치</string>
+    <string name="now">현재 시각</string>
+    <string name="date_today">%1$s (오늘)</string>
+    <string name="pick_date">날짜 선택</string>
+    <string name="time_range_start">06:00</string>
+    <string name="time_range_end">20:00</string>
+
     <!-- 상태 표시 -->
     <string name="loading_shadows">그림자 계산 중…</string>
     <string name="loading_microclimate">체감온도 계산 중…</string>
