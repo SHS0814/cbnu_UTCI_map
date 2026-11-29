@@ -2,6 +2,7 @@ package kr.ac.cbnu.campusshade
 
 import android.app.DatePickerDialog
 import android.graphics.Color
+import android.graphics.PointF
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +15,7 @@ import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.ui.Legend
 import kr.ac.cbnu.campusshade.ui.MapSettingsSheet
+import kr.ac.cbnu.campusshade.ui.SearchPanel
 import kr.ac.cbnu.campusshade.ui.TimeSheet
 import okhttp3.Call
 import org.maplibre.android.MapLibre
@@ -40,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var legend: Legend
     // 시각 선택과 지도 설정은 바텀시트에 담는다. 한 번 만들어 두고 다시 연다.
     private lateinit var timeSheet: TimeSheet
+    private lateinit var search: SearchPanel
     private val handler = Handler(Looper.getMainLooper())
     private var map: MapLibreMap? = null
     private var mapStyle: Style? = null
@@ -85,6 +88,10 @@ class MainActivity : AppCompatActivity() {
         mapSettings = MapSettingsSheet(this)
         legend = Legend(binding.legend)
         timeSheet = TimeSheet(this, binding)
+        search = SearchPanel(this, binding)
+        search.onFocus = { building ->
+            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(building.latLng(), SELECTED_ZOOM), 700)
+        }
         setToCurrentTime(requestImmediately = false)
         configureControls()
         updateDataDateLabel()
@@ -99,6 +106,7 @@ class MainActivity : AppCompatActivity() {
             mapLibreMap.uiSettings.isCompassEnabled = false
             mapLibreMap.uiSettings.isLogoEnabled = false
             mapLibreMap.uiSettings.isAttributionEnabled = false
+            mapLibreMap.addOnMapClickListener { point -> onMapTapped(point) }
             mapLibreMap.addOnCameraMoveListener { updateCompass() }
             mapLibreMap.addOnCameraIdleListener { updateCompass() }
             mapLibreMap.setStyle(Style.Builder().fromUri(MapStyle.BASE_STYLE_URL)) { style ->
@@ -206,6 +214,24 @@ class MainActivity : AppCompatActivity() {
         updateTimeCard()
     }
 
+    private fun Building.latLng() = LatLng(latitude, longitude)
+
+    private fun onMapTapped(point: LatLng): Boolean {
+        // 검색 결과가 열려 있으면 첫 탭은 닫기만 한다.
+        if (search.isShowingResults) {
+            search.hideResults()
+            return true
+        }
+        val map = map ?: return false
+        buildingAt(map.projection.toScreenLocation(point))?.let { search.select(it, moveCamera = false); return true }
+        return false
+    }
+
+    private fun buildingAt(screen: PointF): Building? {
+        val map = map ?: return null
+        return layers?.buildings?.buildingAt(map, screen, search.buildings)
+    }
+
     // 지도가 돌아간 만큼 바늘을 반대로 돌려 늘 북쪽을 가리키게 한다.
     private fun updateCompass() {
         val bearing = map?.cameraPosition?.bearing ?: 0.0
@@ -215,6 +241,7 @@ class MainActivity : AppCompatActivity() {
     private fun requestBuildings() {
         api.fetchJson(api.url("api/buildings").build(), null) { root ->
             layers?.buildings?.show(root.toString())
+            search.buildings = Places.buildings(root)
         }
     }
 
@@ -335,6 +362,7 @@ class MainActivity : AppCompatActivity() {
         private val CAMPUS_CENTER = LatLng(36.6282, 127.4567)
         private val SEOUL_ZONE = ZoneId.of("Asia/Seoul")
         private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")
+        private const val SELECTED_ZOOM = 17.5
         private val OBSERVED = DateTimeFormatter.ofPattern("M/d HH:mm")
         // APP-05: the time of day runs 06:00–20:00.
         private const val START_MINUTES = 6 * 60
