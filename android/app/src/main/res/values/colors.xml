@@ -2,4 +2,12 @@
 <resources>
     <color name="brand">#285943</color>
     <color name="brand_dark">#173B2C</color>
+
+    <!-- 지도 위에 떠 있는 카드·버튼 -->
+    <color name="card_background">#FFFFFF</color>
+    <color name="card_translucent">#E6FFFFFF</color>
+    <color name="text_primary">#1F2937</color>
+    <color name="text_secondary">#5F6368</color>
+    <color name="text_hint">#9AA0A6</color>
+    <color name="divider">#E5E7EB</color>
 </resources>
