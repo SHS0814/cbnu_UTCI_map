@@ -512,6 +512,12 @@ GitHub Actions(`.github/workflows/ci.yml`)가 `main`으로의 push와 PR마다 �
 
 대기 쪽 테스트는 `tests/fakes.py`로 공간 쪽 계약을 직접 만들어, 광선 추적이나 캠퍼스 데이터 없이도 돕니다.
 
+## 배포
+
+서버에서는 Compose 프로젝트 `cbnu`로 API와 PostGIS를 띄우고(`API_PORT`로 호스트 포트 지정), 서버의 `cloudflared` 서비스가 public hostname을 그 포트로 보냅니다. `.env`는 서버의 배포 폴더에만 있습니다.
+
+`main`에 push되어 CI가 통과하면 `.github/workflows/deploy.yml`이 서버의 self-hosted runner(라벨 `cbnu-deploy`)에서 돕니다. 배포 폴더를 CI가 통과한 커밋으로 맞추고 `docker compose -p cbnu ... up -d --build`로 다시 띄운 뒤 `/health`가 응답할 때까지 기다립니다. Actions 탭에서 `Deploy`를 직접 실행할 수도 있습니다. 공개 저장소라 외부 기여자의 workflow는 모두 승인을 받아야 실행되도록 설정해 두었습니다.
+
 ## 이후 계획
 
 1. 캠퍼스 가로수를 `data/cbnu_street_trees.geojson`에 입력
