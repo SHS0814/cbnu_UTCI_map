@@ -35,22 +35,28 @@ class RouteStyleTest {
         assertEquals(0xFFFFFF, RouteStyle.CASING_COLOR and 0xFFFFFF)
     }
 
-    @Test fun pinIsTouchedOnItsHeadAndStemNotBelowTheTip() {
+    @Test fun smallPinKeepsAFingerSizedTouchArea() {
         val d = 2f // density
         val tipX = 500f
         val tipY = 800f
         val headY = tipY - RouteStyle.PIN_HEAD_ABOVE_TIP_DP * d
+        // The pin is half its old size: 14 × 18 dp.
+        assertEquals(14f, RouteStyle.PIN_WIDTH_DP, 0f)
+        assertEquals(18f, RouteStyle.PIN_HEIGHT_DP, 0f)
         // Head centre: distance 0.
         assertEquals(0f, RouteStyle.pinTouchDistance(tipX, tipY, tipX, headY, d)!!, 1e-3f)
-        // Top of the head and a bit beyond.
-        assertNotNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX, headY - 20 * d, d))
-        // On the stem just above the tip.
-        assertNotNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX, tipY - 2 * d, d))
-        // Well below the tip (where a round dot's hit area used to reach) misses.
+        // At least 24 dp around the head, far wider than the pin itself.
+        assertTrue(RouteStyle.PIN_TOUCH_RADIUS_DP >= 24f)
+        assertTrue(RouteStyle.PIN_TOUCH_RADIUS_DP > RouteStyle.PIN_HEIGHT_DP)
+        assertNotNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX + 23 * d, headY, d))
+        assertNotNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX, headY - 23 * d, d))
+        assertNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX + 25 * d, headY, d))
+        // The tip and just around it count.
+        assertNotNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX, tipY, d))
+        assertNotNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX, tipY + 10 * d, d))
+        // Well below the tip or far away misses.
         assertNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX, tipY + 20 * d, d))
-        // Far to the side misses.
         assertNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX + 40 * d, headY, d))
-        // Far above misses.
         assertNull(RouteStyle.pinTouchDistance(tipX, tipY, tipX, headY - 40 * d, d))
     }
 

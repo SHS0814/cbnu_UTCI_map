@@ -36,27 +36,26 @@ object RouteStyle {
 
     const val PIN_START_IMAGE = "route-pin-start"
     const val PIN_END_IMAGE = "route-pin-end"
-    /** Drawable size (res/drawable/ic_route_pin_*.xml): 28 × 36 dp, tip at the bottom centre. */
-    const val PIN_WIDTH_DP = 28f
-    const val PIN_HEIGHT_DP = 36f
-    /** The round head: its centre above the tip and its radius, in dp. */
-    const val PIN_HEAD_ABOVE_TIP_DP = 23f
-    const val PIN_HEAD_RADIUS_DP = 12f
-    /** Extra reach around the head and the stem for a finger. */
-    const val PIN_TOUCH_SLOP_DP = 12f
+    /** Drawable size (res/drawable/ic_route_pin_*.xml): 14 × 18 dp, tip at the bottom centre. */
+    const val PIN_WIDTH_DP = 14f
+    const val PIN_HEIGHT_DP = 18f
+    /** The round head (with its white rim): its centre above the tip and its radius, in dp. */
+    const val PIN_HEAD_ABOVE_TIP_DP = 11.5f
+    const val PIN_HEAD_RADIUS_DP = 6.25f
+    /**
+     * A finger within this distance of the head's centre takes the pin. Kept
+     * finger-sized although the pin is small; it covers the tip too.
+     */
+    const val PIN_TOUCH_RADIUS_DP = 24f
 
     /**
      * How far a touch at ([x], [y]) is from the pin whose tip is at
-     * ([tipX], [tipY]) (screen px), measured to the head's centre; null when
-     * the touch misses the pin: neither near the head nor on the stem down to
-     * the tip, with [PIN_TOUCH_SLOP_DP] to spare.
+     * ([tipX], [tipY]) (screen px), measured to the head's centre; null when it
+     * is farther than [PIN_TOUCH_RADIUS_DP].
      */
     fun pinTouchDistance(tipX: Float, tipY: Float, x: Float, y: Float, density: Float): Float? {
         val headY = tipY - PIN_HEAD_ABOVE_TIP_DP * density
         val toHead = hypot(x - tipX, y - headY)
-        val slop = PIN_TOUCH_SLOP_DP * density
-        val onHead = toHead <= (PIN_HEAD_RADIUS_DP * density + slop)
-        val onStem = y in headY..(tipY + slop) && kotlin.math.abs(x - tipX) <= PIN_WIDTH_DP / 2 * density
-        return if (onHead || onStem) toHead else null
+        return toHead.takeIf { it <= PIN_TOUCH_RADIUS_DP * density }
     }
 }
