@@ -197,6 +197,19 @@ adb reverse tcp:8000 tcp:8000
 - **날씨 카드**는 `/api/weather`의 현재 관측이고, 위치 권한을 주면 지금 시각에 한해 화면 가장자리 색과 `내 위치 체감` 줄로 서 있는 칸의 체감온도를 보여 줍니다.
 - 히트맵은 서버가 보낸 격자를 격자 한 칸당 한 픽셀인 비트맵으로 바꿔 `ImageSource`로 바닥에 깝니다. 지도 스타일 값은 `MapStyle.kt`, 체감온도 색상표는 `UtciHeatmap.kt`, 레이어 순서는 `map/MapLayers.kt`에 모았습니다.
 
+### 폰 BLE 수집
+
+사용자가 수집을 켜 두고 앱이 화면에 떠 있는 동안, 폰이 캠퍼스 센서의 BLE 광고를 받아 수업용 센서 서버(센서 공용 API v2, 2번 전송 API)에 `mode=mobile`로 올립니다. 코드는 `android/app/src/main/java/kr/ac/cbnu/campusshade/ble/`에 있습니다.
+
+- **받는 것**: 서비스 UUID `0x181A`(Environmental Sensing) 광고만 저전력 스캔으로 받습니다. 앱이 백그라운드로 가면 스캔을 멈춥니다.
+- **올리는 것**: 연구실 센서(`sensor 1`~`34`, 7·15·31·32·33 제외)의 기온·CO2·측정 시각만 올립니다. 오픈소스 센서(opensrc1~5)는 API 문서가 전송 대상에서 빼므로 알아보기만 하고 올리지 않습니다.
+- **보내는 값**: `GET http://203.255.81.72:10021/sensor/sensing/?mac=<센서 MAC>&sensor=sensor%2005&sender=<설치별 UUID>&mode=mobile&temp=<°C>&co2=<ppm>&time=<센서 timestamp>&rssi=<dBm>`. `sensing/`의 슬래시는 유지하고 끝에는 `/`를 붙이지 않습니다. `sender`는 설치할 때 한 번 만든 무작위 UUID(SharedPreferences)이고, 폰의 기기 ID·MAC·위치는 보내지 않습니다.
+- **중복·재시도**: 같은 센서의 같은 timestamp는 한 번만 올립니다. 네트워크 오류·5xx는 2s/5s/15s 뒤 다시 시도하고 그래도 안 되면 버리며, 대기열이 200개를 넘으면 가장 오래된 것을 버립니다. 4xx는 다시 보내지 않습니다.
+- **연구실 센서 패킷 해석(가정)**: 문서에는 `기온 2B + co2 2B + timestamp 4B`만 있어서, 오픈소스 센서 포맷과 같이 little-endian, 기온 int16 ×100, co2 uint16, timestamp uint32(초)로 읽습니다. 길이가 8바이트가 아니거나 기온이 -40~60°C, co2가 10000ppm을 벗어나거나 timestamp가 지금과 24시간 넘게 차이 나면 버립니다. **캠퍼스에서 실제 패킷으로 확인이 필요합니다.**
+- **권한**: Android 12 이상은 `BLUETOOTH_SCAN`(`neverForLocation`)만, 11 이하는 `ACCESS_FINE_LOCATION`과 위치 서비스가 필요합니다. 수집을 켜는 순간 이유를 설명하고 요청하며, 거부·블루투스 꺼짐은 안내 후 설정으로 보냅니다.
+- **진입점**: `BleCollector.get(context)`의 `start()`/`stop()`/`addListener { status -> }`, 스위치에서는 `BleCollectToggle(activity) { on -> }`의 `turnOn()`/`turnOff()`(권한 요청 포함).
+- **디버그 확인**: debug 빌드에는 런처 아이콘 **BLE 수집 테스트**가 하나 더 생깁니다. 스위치를 켜면 실제 서버로 올라가므로 캠퍼스에서만 켜고, 화면의 `lab sensors`, `uploads ok`, `last rejected`(거부된 패킷의 hex)로 해석이 맞는지 봅니다. 올린 값은 `GET /sensor/api/map`에서 해당 센서의 `mode: "mobile"` 항목으로 확인할 수 있습니다.
+
 ## API
 
 시각을 받는 엔드포인트(`/api/shadows`, `/api/microclimate`, `/api/wind`, `/api/route`)는 다음 중 한 형식을 씁니다.
