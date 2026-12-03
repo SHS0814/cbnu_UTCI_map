@@ -7,16 +7,17 @@
     android:paddingTop="16dp"
     android:paddingBottom="20dp">
 
-    <TextView
-        style="@style/CampusShade.SheetTitle"
-        android:text="@string/time_sheet_title" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
+
+        <TextView
+            style="@style/CampusShade.SheetTitle"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/time_sheet_title" />
 
         <Button
             android:id="@+id/dateButton"
@@ -25,23 +26,38 @@
             android:layout_height="wrap_content"
             android:contentDescription="@string/pick_date"
             android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/selectedTime"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp"
-            android:textStyle="bold" />
     </LinearLayout>
+
+    <!-- 고른 시각의 캠퍼스 하늘: 반원 돔, 해 경로, 해·달 -->
+    <kr.ac.cbnu.campusshade.ui.SkyDomeView
+        android:id="@+id/skyDome"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/sunTimes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/selectedTime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="sans-serif-light"
+        android:gravity="center"
+        android:textColor="@color/text_primary"
+        android:textSize="44sp" />
 
     <TextView
         android:id="@+id/dataDateText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
         android:gravity="center"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
@@ -50,32 +66,22 @@
         android:id="@+id/timeSlider"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:max="840"
-        android:progress="480" />
+        android:layout_marginTop="16dp"
+        android:contentDescription="@string/time_slider"
+        android:max="1439"
+        android:minHeight="8dp"
+        android:maxHeight="8dp"
+        android:paddingVertical="10dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:splitTrack="false" />
 
-    <LinearLayout
+    <kr.ac.cbnu.campusshade.ui.TimeTicksView
+        android:id="@+id/timeTicks"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/time_range_start"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="end"
-            android:text="@string/time_range_end"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/nowButton"
