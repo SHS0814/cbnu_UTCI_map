@@ -38,15 +38,26 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
     }
     private var skyDate: LocalDate? = null
     private var skyMinutes = 0
+    private var shownSky: Pair<LocalDate, Int>? = null
+    // 손가락이 슬라이더 위에 있는 동안 (그동안은 돔이 애니메이션 없이 바로 따라간다)
+    private var tracking = false
+    private var userSliding = false
 
     init {
         sheet.timeSlider.progressDrawable = track
         sheet.timeSlider.thumb = thumb
         sheet.timeSlider.elevation = 0f
         sheet.timeSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) = onSlide(progress, fromUser)
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                userSliding = fromUser || tracking
+                try {
+                    onSlide(progress, fromUser)
+                } finally {
+                    userSliding = false
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) { tracking = true }
+            override fun onStopTrackingTouch(seekBar: SeekBar?) { tracking = false }
         })
         sheet.nowButton.setOnClickListener { onNow() }
         sheet.dateButton.setOnClickListener { onPickDate() }
@@ -76,7 +87,10 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
                 activity.getString(R.string.sun_times_none)
             }
         }
-        sheet.skyDome.setMoment(date, skyMinutes)
+        sheet.skyDome.setMoment(date, skyMinutes, userDriven = userSliding)
+        // 한 번 움직일 때 showSelectedTime·showCard가 연달아 부르므로 같은 순간은 한 번만
+        if (shownSky == date to skyMinutes) return
+        shownSky = date to skyMinutes
         val time = date.atStartOfDay(SunMoon.SEOUL).plusMinutes(skyMinutes.toLong())
         val sun = SunMoon.sun(time)
         thumb.setColor(SkyPalette.accent(sun.altitude, sun.azimuth < 180))
@@ -94,6 +108,9 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
         binding.timeCardTime.text = activity.getString(R.string.clock_time, minutes / 60, minutes % 60)
         binding.timeCardDate.visibility = if (date == today) View.GONE else View.VISIBLE
         binding.timeCardDate.text = date.format(MONTH_DAY)
+        // 그 시각 해가 지평선 위면 해, 아래면 달 (위상은 생략)
+        val sun = SunMoon.sun(date.atStartOfDay(SunMoon.SEOUL).plusMinutes(minutes.toLong()))
+        binding.timeCardIcon.setImageResource(if (sun.altitude > 0) R.drawable.ic_weather_sun else R.drawable.ic_weather_moon)
         showSky(date)
     }
 

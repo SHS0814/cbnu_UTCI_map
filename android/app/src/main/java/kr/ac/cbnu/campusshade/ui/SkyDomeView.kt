@@ -28,6 +28,21 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
+/** When the dome slides to a new time and when it simply jumps there. */
+object SkyMotion {
+    /** Code-driven jumps at least this long (e.g. "현재 시각") slide; shorter ones just jump. */
+    const val SLIDE_MIN_MINUTES = 15f
+    const val SLIDE_MS = 220L
+
+    /**
+     * True to animate from [fromMinutes] to [toMinutes]. While the user drags or taps the
+     * slider ([userDriven]) the dome follows the finger at once: an animation restarted
+     * on every touch event (120 Hz) would never get past its first frame.
+     */
+    fun shouldSlide(userDriven: Boolean, fromMinutes: Float, toMinutes: Int): Boolean =
+        !userDriven && abs(toMinutes - fromMinutes) >= SLIDE_MIN_MINUTES
+}
+
 /** Sky colours for a sun altitude: night, dawn or dusk twilight, day. */
 object SkyPalette {
     private val NIGHT = intArrayOf(0xFF0B1636.toInt(), 0xFF24386B.toInt())
@@ -84,6 +99,7 @@ class SkyDomeView @JvmOverloads constructor(
     private var date: LocalDate? = null
     private var shownMinutes = 0f
     private var animator: ValueAnimator? = null
+    private var animatorTarget = -1
 
     // 그날의 해 경로 (화면 좌표가 아니라 -1..1 좌표로 들고 있다가 크기에 맞춘다)
     private var pathPoints: List<Pair<Float, Float>> = emptyList()
@@ -120,9 +136,26 @@ class SkyDomeView @JvmOverloads constructor(
     private val moonPath = Path()
     private val oval = RectF()
     private val arcPath = Path()
+    // 셰이더는 색·크기가 바뀔 때만 새로 만든다 (해·달 빛은 원점에 두고 캔버스를 옮겨 그린다).
+    private var skyShaderKey: Triple<Int, Int, Float>? = null
+    private val sunRadius = 11 * density
+    private val moonRadius = 10 * density
+    private val sunGlow = RadialGradient(
+        0f, 0f, sunRadius * 3.4f,
+        intArrayOf(0xAAFFE7A3.toInt(), 0x44FFD27A, 0x00FFD27A), floatArrayOf(0f, 0.45f, 1f),
+        Shader.TileMode.CLAMP,
+    )
+    private val sunDisc = RadialGradient(
+        -sunRadius * 0.3f, -sunRadius * 0.3f, sunRadius * 1.3f,
+        0xFFFFF6D5.toInt(), 0xFFFFC23D.toInt(), Shader.TileMode.CLAMP,
+    )
+    private val moonGlow = RadialGradient(0f, 0f, moonRadius * 2.6f, 0x40FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
 
-    /** Show [minutes] after midnight on [date]; slides there unless the date changed. */
-    fun setMoment(date: LocalDate, minutes: Int) {
+    /**
+     * Show [minutes] after midnight on [date]. Follows at once while the user drives the
+     * slider ([userDriven]) and slides only on larger jumps made in code (see [SkyMotion]).
+     */
+    fun setMoment(date: LocalDate, minutes: Int, userDriven: Boolean = false) {
         if (date != this.date || !isLaidOut) {
             animator?.cancel()
             this.date = date
@@ -132,10 +165,19 @@ class SkyDomeView @JvmOverloads constructor(
             invalidate()
             return
         }
-        if (abs(shownMinutes - minutes) < 0.5f) return
+        if (animator?.isRunning == true && animatorTarget == minutes && !userDriven) return
+        if (!SkyMotion.shouldSlide(userDriven, shownMinutes, minutes)) {
+            animator?.cancel()
+            if (shownMinutes != minutes.toFloat()) {
+                shownMinutes = minutes.toFloat()
+                invalidate()
+            }
+            return
+        }
         animator?.cancel()
+        animatorTarget = minutes
         animator = ValueAnimator.ofFloat(shownMinutes, minutes.toFloat()).apply {
-            duration = 220
+            duration = SkyMotion.SLIDE_MS
             interpolator = DecelerateInterpolator()
             addUpdateListener { shownMinutes = it.animatedValue as Float; invalidate() }
             start()
@@ -176,7 +218,11 @@ class SkyDomeView @JvmOverloads constructor(
 
         canvas.save()
         canvas.clipPath(domePath)
-        skyPaint.shader = LinearGradient(0f, baseY - radius, 0f, baseY, colors[0], colors[1], Shader.TileMode.CLAMP)
+        val key = Triple(colors[0], colors[1], baseY - radius)
+        if (key != skyShaderKey) {
+            skyShaderKey = key
+            skyPaint.shader = LinearGradient(0f, baseY - radius, 0f, baseY, colors[0], colors[1], Shader.TileMode.CLAMP)
+        }
         canvas.drawRect(dome.left, dome.top, dome.right, baseY, skyPaint)
 
         val starAlpha = SkyPalette.starAlpha(sun.altitude)
@@ -203,15 +249,14 @@ class SkyDomeView @JvmOverloads constructor(
 
     private fun drawSun(canvas: Canvas, at: Pair<Float, Float>) {
         val (x, y) = at
-        val r = 11 * density
-        glowPaint.shader = RadialGradient(
-            x, y, r * 3.4f,
-            intArrayOf(0xAAFFE7A3.toInt(), 0x44FFD27A, 0x00FFD27A), floatArrayOf(0f, 0.45f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawCircle(x, y, r * 3.4f, glowPaint)
-        discPaint.shader = RadialGradient(x - r * 0.3f, y - r * 0.3f, r * 1.3f, 0xFFFFF6D5.toInt(), 0xFFFFC23D.toInt(), Shader.TileMode.CLAMP)
-        canvas.drawCircle(x, y, r, discPaint)
+        val r = sunRadius
+        canvas.save()
+        canvas.translate(x, y)
+        glowPaint.shader = sunGlow
+        canvas.drawCircle(0f, 0f, r * 3.4f, glowPaint)
+        discPaint.shader = sunDisc
+        canvas.drawCircle(0f, 0f, r, discPaint)
+        canvas.restore()
     }
 
     /**
@@ -220,9 +265,12 @@ class SkyDomeView @JvmOverloads constructor(
      */
     private fun drawMoon(canvas: Canvas, at: Pair<Float, Float>, moon: SunMoon.Moon) {
         val (x, y) = at
-        val r = 10 * density
-        glowPaint.shader = RadialGradient(x, y, r * 2.6f, 0x40FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP)
-        canvas.drawCircle(x, y, r * 2.6f, glowPaint)
+        val r = moonRadius
+        canvas.save()
+        canvas.translate(x, y)
+        glowPaint.shader = moonGlow
+        canvas.drawCircle(0f, 0f, r * 2.6f, glowPaint)
+        canvas.restore()
         canvas.drawCircle(x, y, r, moonDark)
 
         val k = moon.illuminated.toFloat()
