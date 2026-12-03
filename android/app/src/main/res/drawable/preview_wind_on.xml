@@ -1,0 +1,21 @@
+<!-- 지도 설정 미리보기: 바람 화살표 켬 (지도 위 화살표, WindLayer와 같은 짙은 회색) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#E7ECE4" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,41L80,29L80,35L0,47Z" />
+    <group android:translateX="6" android:translateY="6" android:pivotX="12" android:pivotY="12" android:rotation="50" android:scaleX="0.8" android:scaleY="0.8">
+        <path android:fillColor="#374151" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineJoin="round" android:pathData="M12,2L18.5,10.5L13.6,10.5L13.6,22L10.4,22L10.4,10.5L5.5,10.5Z" />
+    </group>
+    <group android:translateX="34" android:translateY="18" android:pivotX="12" android:pivotY="12" android:rotation="50" android:scaleX="0.8" android:scaleY="0.8">
+        <path android:fillColor="#374151" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineJoin="round" android:pathData="M12,2L18.5,10.5L13.6,10.5L13.6,22L10.4,22L10.4,10.5L5.5,10.5Z" />
+    </group>
+    <group android:translateX="54" android:translateY="2" android:pivotX="12" android:pivotY="12" android:rotation="50" android:scaleX="0.8" android:scaleY="0.8">
+        <path android:fillColor="#374151" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineJoin="round" android:pathData="M12,2L18.5,10.5L13.6,10.5L13.6,22L10.4,22L10.4,10.5L5.5,10.5Z" />
+    </group>
+    <group android:translateX="14" android:translateY="30" android:pivotX="12" android:pivotY="12" android:rotation="50" android:scaleX="0.8" android:scaleY="0.8">
+        <path android:fillColor="#374151" android:strokeColor="#FFFFFF" android:strokeWidth="1.6" android:strokeLineJoin="round" android:pathData="M12,2L18.5,10.5L13.6,10.5L13.6,22L10.4,22L10.4,10.5L5.5,10.5Z" />
+    </group>
+</vector>

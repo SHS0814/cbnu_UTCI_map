@@ -28,23 +28,24 @@
     <string name="network_error">서버 연결 실패: %1$s</string>
     <string name="http_error">서버 오류: HTTP %1$d</string>
 
-    <!-- 지도 설정 -->
+    <!-- 지도 설정: 항목 이름, 그림 카드 아래 이름, 읽어 주기용 "항목: 선택지" -->
     <string name="map_settings">지도 설정</string>
     <string name="map_settings_view">보기</string>
     <string name="map_settings_base">배경 지도</string>
-    <string name="map_settings_layer">표시</string>
+    <string name="map_settings_layer">지도 위 표시</string>
+    <string name="map_settings_wind">바람 화살표</string>
+    <string name="map_settings_sensors">센서 위치</string>
     <string name="view_3d">3D</string>
     <string name="view_2d">2D</string>
-    <string name="show_satellite">위성</string>
     <string name="show_basemap">일반</string>
+    <string name="show_satellite">위성</string>
     <string name="show_heatmap">체감온도</string>
     <string name="show_shadows">그림자</string>
-    <string name="map_settings_wind">바람</string>
     <string name="wind_off">끔</string>
-    <string name="wind_on">바람 화살표</string>
-    <string name="map_settings_sensors">센서</string>
+    <string name="wind_on">켬</string>
     <string name="sensors_off">숨김</string>
-    <string name="sensors_on">센서 위치</string>
+    <string name="sensors_on">표시</string>
+    <string name="map_option_description">%1$s: %2$s</string>
 
     <!-- 센서 정보 -->
     <string name="sensor_subtitle">캠퍼스 환경 센서</string>

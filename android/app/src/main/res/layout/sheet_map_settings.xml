@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 지도 설정: 지도 앱의 레이어 고르기처럼 항목마다 그림 카드 두 장 중 하나를 고른다.
+     두 항목씩 한 줄에 놓는다. 카드 내용과 선택 상태는 MapSettingsSheet가 채운다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -11,98 +13,194 @@
         style="@style/CampusShade.SheetTitle"
         android:text="@string/map_settings" />
 
-    <TextView
-        style="@style/CampusShade.SheetLabel"
-        android:text="@string/map_settings_view" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/viewModeGroup"
-        style="@style/CampusShade.ToggleGroup">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/viewMode3d"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/view_3d" />
+            <TextView
+                style="@style/CampusShade.SheetLabel"
+                android:layout_marginTop="14dp"
+                android:text="@string/map_settings_view" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/viewMode2d"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/view_2d" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
 
-    <TextView
-        style="@style/CampusShade.SheetLabel"
-        android:text="@string/map_settings_base" />
+                <include
+                    android:id="@+id/viewMode3d"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/baseMapGroup"
-        style="@style/CampusShade.ToggleGroup">
+                <include
+                    android:id="@+id/viewMode2d"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/baseMapSatellite"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/show_satellite" />
+            <TextView
+                style="@style/CampusShade.SheetLabel"
+                android:layout_marginTop="14dp"
+                android:text="@string/map_settings_base" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/baseMapNormal"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/show_basemap" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
 
-    <TextView
-        style="@style/CampusShade.SheetLabel"
-        android:text="@string/map_settings_layer" />
+                <include
+                    android:id="@+id/baseMapNormal"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/layerModeGroup"
-        style="@style/CampusShade.ToggleGroup">
+                <include
+                    android:id="@+id/baseMapSatellite"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/layerHeatmap"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/show_heatmap" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/layerShadow"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/show_shadows" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-    <TextView
-        style="@style/CampusShade.SheetLabel"
-        android:text="@string/map_settings_wind" />
+            <TextView
+                style="@style/CampusShade.SheetLabel"
+                android:layout_marginTop="14dp"
+                android:text="@string/map_settings_layer" />
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/windGroup"
-        style="@style/CampusShade.ToggleGroup">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/windOff"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/wind_off" />
+                <include
+                    android:id="@+id/layerHeatmap"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/windOn"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/wind_on" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+                <include
+                    android:id="@+id/layerShadow"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
 
-    <TextView
-        style="@style/CampusShade.SheetLabel"
-        android:text="@string/map_settings_sensors" />
+            <TextView
+                style="@style/CampusShade.SheetLabel"
+                android:layout_marginTop="14dp"
+                android:text="@string/map_settings_wind" />
 
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/sensorGroup"
-        style="@style/CampusShade.ToggleGroup">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/sensorsOff"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/sensors_off" />
+                <include
+                    android:id="@+id/windOff"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/sensorsOn"
-            style="@style/CampusShade.ToggleButton"
-            android:text="@string/sensors_on" />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
+                <include
+                    android:id="@+id/windOn"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/CampusShade.SheetLabel"
+                android:layout_marginTop="14dp"
+                android:text="@string/map_settings_sensors" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/sensorsOff"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <include
+                    android:id="@+id/sensorsOn"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp" />
+    </LinearLayout>
 </LinearLayout>

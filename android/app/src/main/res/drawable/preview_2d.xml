@@ -1,0 +1,13 @@
+<!-- 지도 설정 미리보기: 2D (위에서 본 납작한 건물 윤곽) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#E7ECE4" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,41L80,29L80,35L0,47Z" />
+    <path android:fillColor="#59D6893C" android:strokeColor="#A8652A" android:strokeWidth="2"
+        android:pathData="M28,12L52,12L52,32L28,32Z" />
+    <path android:fillColor="#59D6893C" android:strokeColor="#A8652A" android:strokeWidth="2"
+        android:pathData="M58,40L72,40L72,50L58,50Z" />
+</vector>

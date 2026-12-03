@@ -1,0 +1,11 @@
+<!-- 지도 설정 카드의 '선택됨' 표시: 브랜드색 원 안의 흰 체크 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#285943" android:strokeColor="#FFFFFF" android:strokeWidth="1.5"
+        android:pathData="M12,12m-10.5,0a10.5,10.5 0,1 1,21 0a10.5,10.5 0,1 1,-21 0" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M7,12.5L10.5,16L17,8.5" />
+</vector>

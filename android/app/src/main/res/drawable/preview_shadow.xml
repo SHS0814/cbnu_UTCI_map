@@ -1,0 +1,13 @@
+<!-- 지도 설정 미리보기: 그림자 (해, 건물, 반대쪽으로 드리운 그림자) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#E7ECE4" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,41L80,29L80,35L0,47Z" />
+    <path android:fillColor="#F5B400" android:pathData="M13,12m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    <path android:fillColor="#94334155" android:pathData="M50,14L70,30L70,46L54,46L34,30Z" />
+    <path android:fillColor="#D6893C" android:strokeColor="#A8652A" android:strokeWidth="1.5"
+        android:pathData="M34,14h16v16h-16z" />
+</vector>
