@@ -1,0 +1,18 @@
+<!-- 경로 도착 핀: 눈물을 뒤집은 모양, 흰 테두리와 가운데 흰 점.
+     28 × 36 dp, 끝이 아래 가운데(14, 36)라 SymbolLayer iconAnchor=BOTTOM이 좌표를 가리킨다.
+     머리 중심은 끝에서 23 dp 위, 반지름 12 dp (RouteStyle.PIN_*). 색은 MapStyle.routeEndColor. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="36dp"
+    android:viewportWidth="28"
+    android:viewportHeight="36">
+    <path
+        android:fillColor="#DC2626"
+        android:pathData="M14,35C14,35 3,22.5 3,13A11,11 0,1 1,25 13C25,22.5 14,35 14,35Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14,13m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+</vector>

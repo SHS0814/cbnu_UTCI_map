@@ -1,39 +1,52 @@
 package kr.ac.cbnu.campusshade.map
 
-import android.graphics.Color
+import android.content.Context
+import androidx.core.content.ContextCompat
 import kr.ac.cbnu.campusshade.MapStyle
 import kr.ac.cbnu.campusshade.Place
 import kr.ac.cbnu.campusshade.Places
-import org.maplibre.android.maps.Style
+import kr.ac.cbnu.campusshade.R
+import kr.ac.cbnu.campusshade.RouteStyle
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.all
 import org.maplibre.android.style.expressions.Expression.color
 import org.maplibre.android.style.expressions.Expression.eq
+import org.maplibre.android.style.expressions.Expression.exponential
 import org.maplibre.android.style.expressions.Expression.get
+import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.match
 import org.maplibre.android.style.expressions.Expression.stop
 import org.maplibre.android.style.expressions.Expression.switchCase
-import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
-import org.maplibre.android.style.layers.PropertyFactory.circleColor
-import org.maplibre.android.style.layers.PropertyFactory.circleRadius
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
+import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
-/** Walking routes (/api/route) and their start/end pins, over the labels to stand out. */
-class RouteLayer(private val style: Style) {
+/**
+ * Walking routes (/api/route) and their start/end pins, over the labels to
+ * stand out. Lines are walkway-thin (RouteStyle) with a half-transparent
+ * casing, so the paths under them stay visible; later routes in the response
+ * draw over earlier ones. The pins are teardrops whose tip points at the place.
+ */
+class RouteLayer(private val style: Style, context: Context) {
     init {
         style.addSource(GeoJsonSource(MapStyle.ROUTE_SOURCE, EMPTY_FEATURE_COLLECTION))
         style.addLayer(
             LineLayer(MapStyle.ROUTE_CASING_LAYER, MapStyle.ROUTE_SOURCE).withProperties(
-                lineColor(Color.WHITE),
-                lineWidth(9f),
+                lineColor(RouteStyle.CASING_COLOR),
+                lineWidth(zoomWidth(RouteStyle.CASING_WIDTH)),
                 lineCap(Property.LINE_CAP_ROUND),
                 lineJoin(Property.LINE_JOIN_ROUND),
             )
@@ -52,20 +65,29 @@ class RouteLayer(private val style: Style) {
                         ),
                     )
                 ),
-                lineWidth(5f),
+                lineWidth(zoomWidth(RouteStyle.LINE_WIDTH)),
+                lineOpacity(RouteStyle.LINE_OPACITY),
                 lineCap(Property.LINE_CAP_ROUND),
                 lineJoin(Property.LINE_JOIN_ROUND),
             )
         )
+        ContextCompat.getDrawable(context, R.drawable.ic_route_pin_start)?.let { style.addImage(RouteStyle.PIN_START_IMAGE, it) }
+        ContextCompat.getDrawable(context, R.drawable.ic_route_pin_end)?.let { style.addImage(RouteStyle.PIN_END_IMAGE, it) }
         style.addSource(GeoJsonSource(MapStyle.ROUTE_POINT_SOURCE, EMPTY_FEATURE_COLLECTION))
+    }
+
+    /**
+     * The pins' layer, added last (MapLayers) so nothing, not even a sensor dot,
+     * covers a pin's tip.
+     */
+    fun addPinLayer() {
         style.addLayer(
-            CircleLayer(MapStyle.ROUTE_POINT_LAYER, MapStyle.ROUTE_POINT_SOURCE).withProperties(
-                circleRadius(8f),
-                circleColor(
-                    match(get("role"), color(MapStyle.routeEndColor), stop("start", color(MapStyle.routeStartColor)))
-                ),
-                circleStrokeColor(Color.WHITE),
-                circleStrokeWidth(3f),
+            SymbolLayer(MapStyle.ROUTE_POINT_LAYER, MapStyle.ROUTE_POINT_SOURCE).withProperties(
+                iconImage(match(get("role"), literal(RouteStyle.PIN_END_IMAGE), stop("start", RouteStyle.PIN_START_IMAGE))),
+                // 핀 끝(그림의 아래 가운데)이 좌표를 가리킨다.
+                iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
             )
         )
     }
@@ -78,4 +100,7 @@ class RouteLayer(private val style: Style) {
     fun showEnds(start: Place?, end: Place?) {
         style.getSourceAs<GeoJsonSource>(MapStyle.ROUTE_POINT_SOURCE)?.setGeoJson(Places.endpointsGeoJson(start, end))
     }
+
+    private fun zoomWidth(stops: List<Pair<Float, Float>>): Expression =
+        interpolate(exponential(RouteStyle.WIDTH_BASE), zoom(), *stops.map { (z, w) -> stop(z, w) }.toTypedArray())
 }
