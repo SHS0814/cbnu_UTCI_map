@@ -7,5 +7,5 @@
     <path android:fillColor="#E7ECE4" android:pathData="M0,0h80v56h-80z" />
     <path android:fillColor="#FFFFFF" android:pathData="M0,41L80,29L80,35L0,47Z" />
     <path android:fillColor="#2563EB" android:strokeColor="#FFFFFF" android:strokeWidth="2"
-        android:pathData="M18,16m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0 M50,22m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0 M64,44m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0 M30,46m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+        android:pathData="M22,14m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0 M50,22m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0 M58,42m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0 M30,46m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
 </vector>
