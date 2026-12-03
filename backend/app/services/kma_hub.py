@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import ssl
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta
@@ -21,8 +23,14 @@ from .solar import SEOUL_TZ
 
 PERIOD_ENDPOINT = "https://apihub.kma.go.kr/api/typ01/url/kma_sfctm3.php"
 STATION_ID = "131"
-# kma_sfctm3 answers at most 31 days per request.
-MAX_SPAN = timedelta(days=30)
+# kma_sfctm3 answers at most 31 days per request. Ask a week at a time so a
+# request that stalls loses little: on 2026-12-03 three of nine weeks between
+# 2026-10-06 and 12-03 timed out after 30 s while the rest came back in 0.2-8 s,
+# and a minute later the same weeks answered.
+MAX_SPAN = timedelta(days=7)
+TIMEOUT_S = 30
+ATTEMPTS = 3
+RETRY_WAIT_S = 5
 
 # Snapshot column -> API허브 field (disp=1 returns JSON with these names).
 FIELDS = {
@@ -66,6 +74,21 @@ def parse_rows(payload: list[dict]) -> list[tuple[datetime, dict[str, float | No
     return rows
 
 
+def _get(url: str) -> str:
+    """Body of one request, tried up to ATTEMPTS times on a timeout or a dropped connection."""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=TIMEOUT_S, context=_TLS) as response:
+                return response.read().decode("euc-kr", errors="replace").strip()
+        except (TimeoutError, urllib.error.URLError) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code < 500:
+                raise
+            if attempt == ATTEMPTS:
+                raise
+            time.sleep(RETRY_WAIT_S)
+    raise AssertionError("unreachable")
+
+
 def fetch_hours(key: str, start: datetime, end: datetime) -> list[tuple[datetime, dict]]:
     """Hourly observations from ``start`` to ``end`` inclusive, oldest first."""
     rows: list[tuple[datetime, dict]] = []
@@ -82,8 +105,7 @@ def fetch_hours(key: str, start: datetime, end: datetime) -> list[tuple[datetime
                 "authKey": key,
             }
         )
-        with urllib.request.urlopen(f"{PERIOD_ENDPOINT}?{query}", timeout=30, context=_TLS) as response:
-            body = response.read().decode("euc-kr", errors="replace").strip()
+        body = _get(f"{PERIOD_ENDPOINT}?{query}")
         # An hour range with nothing observed yet comes back as an empty body.
         if body:
             rows.extend(parse_rows(json.loads(body)))

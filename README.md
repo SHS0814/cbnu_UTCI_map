@@ -14,9 +14,10 @@
 | 기상 스냅샷 2025-06-01 ~ 2026-10-05, API허브 키가 있으면 실시간 갱신, 현재 날씨 카드 | ✅ |
 | 날짜 선택으로 과거 날 다시 보기 | ✅ |
 | 위성 배경 지도, 건물 검색, 내 위치 체감온도 | ✅ |
-| 환경 센서 위치 (`/api/sensors`, 측정값 없음) | ✅ |
+| 환경 센서 위치와 실측 기온 (`/api/sensors`, 기기별 밤 오프셋을 뺀 추정치, 센서 키가 있을 때) | ✅ |
 | 가로수 입력 | 📝 파일만 있고 비어 있음 |
-| 높이 없는 38동, 센서 측정값 표시, BLE | ⏸ 이후 계획 |
+| 앱에서 센서 실측 기온 표시 | 📝 API만 있고 앱은 아직 "준비 중" |
+| 높이 없는 38동, BLE | ⏸ 이후 계획 |
 
 > 모든 값은 추정치입니다. 그림자는 단순화된 2D 근사이고, 체감온도는 기온·습도에 캠퍼스 전체에 같은 기상값을 쓰며 그늘·지면·바람 효과만 지점별로 반영합니다. 칸별 바람은 풍속계로 검증하지 않았습니다. 의사결정이나 안전 용도로 사용하면 안 됩니다.
 
@@ -278,7 +279,23 @@ timezone 없는 값은 `Asia/Seoul`로 해석합니다. offset이 있는 값은 
 
 ### `GET /api/sensors`
 
-캠퍼스 환경 센서의 설치 위치를 GeoJSON Point로 반환합니다(`sensor`, `team`, 기록 기간, 판독 수, 유효율). 측정값은 담지 않습니다. 원본(`data/raw/sensors/`)은 커밋하지 않고, 위치만 뽑은 `data/cbnu_sensors.geojson`을 `scripts/build_sensor_sites.py`로 만듭니다. 앱은 이 위치를 점과 센서 이름으로 표시합니다.
+캠퍼스 환경 센서를 GeoJSON Point로 반환합니다. 커밋된 `data/cbnu_sensors.geojson`의 9대(`sensor`, `team`, 기록 기간, 판독 수, 유효율; `scripts/build_sensor_sites.py`가 만듦) 뒤에, 공용 센서 API에 위치가 등록된 나머지 센서가 `sensor`, `kind`(`lab`/`opensrc`)만 가지고 붙습니다.
+
+모든 센서에 `reading`이 있습니다. 최근 30분 안의 정상값과 그 센서의 밤 오프셋이 있으면 아래처럼 채우고, 없으면 `null`입니다(`SENSOR_API_KEY`가 없을 때 포함).
+
+```json
+"reading": {
+  "measured_at": "2026-11-24T14:50:04+09:00",
+  "fresh": true,
+  "temp_raw_c": 18.2,
+  "offset_c": 8.5,
+  "offset_period": ["2026-11-18", "2026-11-24"],
+  "temp_c": 9.7,
+  "estimate": true
+}
+```
+
+`temp_c = temp_raw_c − offset_c`입니다. 맑은 낮에는 함체가 햇볕에 데워져 1~2 °C 높게 나올 수 있어 항상 추정치입니다. 아래 "실시간 센서"를 보세요.
 
 ### `GET /api/tiles/satellite/{z}/{x}/{y}.jpeg`
 
@@ -338,6 +355,18 @@ timezone 없는 값은 `Asia/Seoul`로 해석합니다. offset이 있는 값은 
 - 이번 시간 관측은 그 시간이 끝나야 나오므로, 최근 관측 이후 3시간까지는 **최근 관측을 이어서** 씁니다. 응답의 `weather.observed_at`과 `weather.persisted`가 어느 관측을 썼는지 알려 줍니다.
 - 한 시간의 값이 결측이면 직전 3시간 안의 마지막 값을 씁니다.
 - API허브 호출은 `certifi` 인증서 묶음으로 검증합니다. python.org의 macOS용 Python은 인증서 설치 단계를 거치지 않으면 API허브 인증서 체인을 거부합니다.
+
+### 실시간 센서
+
+센서 기온은 장치 발열 때문에 밤에도 ASOS보다 5~10 °C 높고 센서마다 그 폭이 달라서, 지도의 기온 보정에는 쓰지 않습니다(`scripts/analyze_sensors.py`). 대신 센서마다 자기 밤 오프셋을 뺀 값을 `/api/sensors`의 `reading`으로 보여 줍니다. `SENSOR_API_KEY`(실습 팀 키)가 있으면 서버가 `SENSOR_REFRESH_SECONDS`(기본 600초)마다 다음을 합니다(`app/services/sensor_live.py`).
+
+1. 1시간마다 공용 API 1번(`/sensor/api/map`)으로 위치가 등록된 센서 목록을 받습니다. 1번의 기온은 정수로 잘려 있어 측정값으로 쓰지 않습니다.
+2. 센서마다 저장된 마지막 값 이후의 원값을 공용 API 5번(`/sensor/api/history`, `direct`만)으로 받습니다. 처음에는 8일 치를 받습니다. 키당 분당 30회 제한에 맞춰 요청 사이를 2.1초 띄우고, 429·503에는 `Retry-After`만큼 기다립니다.
+3. 받은 10초 간격 원값에 `sensors.flag_quality`로 범위·순간 튐·멈춤·중복을 표시한 뒤, 센서마다 1분에 1건만 남겨 저장합니다(`qc_flag`가 비어 있으면 정상).
+4. 하루 한 번(`SENSOR_OFFSET_HOUR`, 기본 7시 이후) 최근 7일 밤의 0~5시로 끝나는 시간마다 (센서 중앙값 − ASOS 기온)을 구해 그 중앙값을 오프셋으로 저장합니다. 정상값이 30분 이상인 시간이 12개 미만이면 그 센서는 건너뛰고 이전 오프셋을 씁니다. ASOS는 실시간 기상과 같은 저장소를 쓰므로 `KMA_APIHUB_KEY`가 없으면 최근 밤의 오프셋을 만들 수 없습니다.
+5. 오래된 측정값을 지웁니다. PostGIS에는 35일, DB 없이 돌 때는 메모리에 9일만 둡니다. 오프셋은 계속 둡니다.
+
+저장 위치는 `DATABASE_URL`이 있으면 PostGIS의 `sensors`, `sensor_readings`, `sensor_offsets` 테이블(`infra/db/init.sql`, 기존 DB에는 시작할 때 만듦)이고, 없으면 메모리입니다.
 
 ## 좌표계와 그림자 계산
 
@@ -414,7 +443,7 @@ OSM 외의 데이터는 [공공누리 제1유형(출처표시)](https://www.kogl
 
 ## 환경 변수
 
-Compose는 `.env`(`.env.example` 참고)에서 `POSTGRES_*`, `DATABASE_URL`, `API_PORT`, `KMA_APIHUB_KEY`, `VWORLD_*`, `CLOUDFLARE_TUNNEL_TOKEN`을 읽고, 데이터 경로는 `infra/docker-compose.yml`에서 이미지 안의 `/data/...`로 직접 지정합니다. 로컬 실행에서는 아래 변수를 셸에서 주고, 없으면 기본값을 씁니다(`backend/app/config.py`).
+Compose는 `.env`(`.env.example` 참고)에서 `POSTGRES_*`, `DATABASE_URL`, `API_PORT`, `KMA_APIHUB_KEY`, `SENSOR_API_KEY`, `VWORLD_*`, `CLOUDFLARE_TUNNEL_TOKEN`을 읽고, 데이터 경로는 `infra/docker-compose.yml`에서 이미지 안의 `/data/...`로 직접 지정합니다. 로컬 실행에서는 아래 변수를 셸에서 주고, 없으면 기본값을 씁니다(`backend/app/config.py`).
 
 | 이름 | 기본값/역할 |
 |---|---|
@@ -437,6 +466,9 @@ Compose는 `.env`(`.env.example` 참고)에서 `POSTGRES_*`, `DATABASE_URL`, `AP
 | `WIND_FIELD_PRECOMPUTE` | 바람 지도를 시작할 때 미리 계산, 기본 켬. `0`이면 첫 요청 때 계산(테스트가 씀) |
 | `KMA_APIHUB_KEY` | 기상청 API허브 인증키. 있으면 실시간 기상을 이어 받음; 커밋 금지 |
 | `WEATHER_REFRESH_SECONDS` | API허브 조회 간격(초), 기본 300 |
+| `SENSOR_API_KEY` | 센서 공용 API 5번 팀 키. 있으면 실시간 센서 값을 받음; 커밋 금지 |
+| `SENSOR_REFRESH_SECONDS` | 센서 값 수집 간격(초), 기본 600 |
+| `SENSOR_OFFSET_HOUR` | 그날의 밤 오프셋을 계산하는 시각(이후), 기본 7 |
 | `VWORLD_API_KEY` | VWorld 키. 위성 배경 타일(서버), 항공사진 수관 추출·필지 수집 스크립트에 사용; 커밋 금지 |
 | `VWORLD_DOMAIN` | VWorld 키 등록 도메인, 기본값 `http://localhost` |
 | `DATA_GO_KR_API_KEY` | `scripts/fetch_building_ledger.py`, `scripts/fetch_kma_asos.py`용 공공데이터포털 키(Decoding); 커밋 금지 |
@@ -475,15 +507,21 @@ cd android && ./gradlew testDebugUnitTest        # Android 단위 테스트
 GitHub Actions(`.github/workflows/ci.yml`)가 `main`으로의 push와 PR마다 두 가지를 모두 돌립니다. 백엔드 테스트는 `conftest.py`가 `DATABASE_URL`과 API 키를 지우므로 DB와 네트워크 없이 커밋된 `data/`만으로 돕니다.
 
 - 공간: 태양 위치와 그림자 기하, 건물 스냅샷의 유효성(층수를 미터로 환산하지 않았는지 포함), 광선 추적 그늘·수관 투과율·SVF·지형 보간, 공용 격자 (`test_solar`, `test_shadow`, `test_building_snapshot`, `test_campus_boundary`, `test_campus_geometry`, `test_geometry_field`, `test_surfaces`, `test_terrain`, `test_walk_and_trees`, `test_grid`)
-- 대기: 일사 분리와 Tmrt·UTCI, 기상 스냅샷·API허브 변환과 이어 쓰기, 칸별 바람(합성 장면과 실제 장애물 래스터), 센서 QC (`test_thermal`, `test_comfort`, `test_weather`, `test_kma_hub`, `test_wind`, `test_sensors`)
+- 대기: 일사 분리와 Tmrt·UTCI, 기상 스냅샷·API허브 변환과 이어 쓰기, 칸별 바람(합성 장면과 실제 장애물 래스터), 센서 QC, 실시간 센서 수집·밤 오프셋·`reading`(가짜 API와 가짜 기상으로) (`test_thermal`, `test_comfort`, `test_weather`, `test_kma_hub`, `test_wind`, `test_sensors`, `test_sensor_live`)
 - 통합: 체감온도 모델, 경로 비용과 모드, 위성 타일 범위, 접속 기록, 모든 엔드포인트의 응답 형식 (`test_microclimate`, `test_routing`, `test_vworld_tiles`, `test_repository`, `test_access_log`, `test_api`)
 
 대기 쪽 테스트는 `tests/fakes.py`로 공간 쪽 계약을 직접 만들어, 광선 추적이나 캠퍼스 데이터 없이도 돕니다.
+
+## 배포
+
+서버에서는 Compose 프로젝트 `cbnu`로 API와 PostGIS를 띄우고(`API_PORT`로 호스트 포트 지정), 서버의 `cloudflared` 서비스가 public hostname을 그 포트로 보냅니다. `.env`는 서버의 배포 폴더에만 있습니다.
+
+`main`에 push되어 CI가 통과하면 `.github/workflows/deploy.yml`이 서버의 self-hosted runner(라벨 `cbnu-deploy`)에서 돕니다. 배포 폴더를 CI가 통과한 커밋으로 맞추고 `docker compose -p cbnu ... up -d --build`로 다시 띄운 뒤 `/health`가 응답할 때까지 기다립니다. Actions 탭에서 `Deploy`를 직접 실행할 수도 있습니다. 공개 저장소라 외부 기여자의 workflow는 모두 승인을 받아야 실행되도록 설정해 두었습니다.
 
 ## 이후 계획
 
 1. 캠퍼스 가로수를 `data/cbnu_street_trees.geojson`에 입력
 2. 앱의 `그림자` 모드도 지형·나무를 반영한 v1 모델 그늘로 교체
 3. 높이가 없는 38동 처리 방침 결정 — 층수 환산 도입 여부, 대장에 값이 있으나 OSM에 건물이 없는 4동의 OSM 기여
-4. 센서 측정값 표시 — 기기별 밤 오프셋을 뺀 상대 변화로, 차폐통을 갖춘 재설치 후
+4. 앱의 센서 정보 시트에 `reading.temp_c` 표시(A). 센서로 격자 기온을 보정하는 것은 차폐통을 갖춘 재설치 후 다시 검토
 5. `/api/shadows`의 낮은 고도 최대 길이 정책, 공간 bbox 쿼리

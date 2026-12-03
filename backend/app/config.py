@@ -37,6 +37,12 @@ class Settings:
     # Salt for the hashed visitor id in the access log; random per start-up when unset.
     visitor_hash_salt: str | None = os.getenv("VISITOR_HASH_SALT") or None
     weather_refresh_seconds: int = int(os.getenv("WEATHER_REFRESH_SECONDS", "300"))
+    # Team key for the course sensor server's history API (e.g. "<팀 키>");
+    # without it no live readings are collected and /api/sensors has reading = null.
+    sensor_api_key: str | None = os.getenv("SENSOR_API_KEY") or None
+    sensor_refresh_seconds: int = int(os.getenv("SENSOR_REFRESH_SECONDS", "600"))
+    # Local hour after which the day's night offsets are computed (the night ends at 06).
+    sensor_offset_hour: int = int(os.getenv("SENSOR_OFFSET_HOUR", "7"))
     timezone: str = "Asia/Seoul"
     projected_crs: str = "EPSG:5179"
     # Point used for the sun position and the extraterrestrial radiation of the

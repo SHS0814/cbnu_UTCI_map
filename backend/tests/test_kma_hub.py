@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 
 from app.services.kma_hub import parse_rows
@@ -30,3 +31,72 @@ def test_negative_sentinels_become_missing() -> None:
     assert row["ss"] is None
     assert row["ts"] is None
     assert row["wd"] == 0
+
+
+class _Response:
+    def __init__(self, body: bytes):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self) -> bytes:
+        return self.body
+
+
+def test_a_stalled_request_is_tried_again(monkeypatch) -> None:
+    from app.services import kma_hub
+
+    calls = []
+
+    def urlopen(url, timeout, context):
+        calls.append(url)
+        if len(calls) < 3:
+            raise TimeoutError("The read operation timed out")
+        return _Response(json.dumps(SAMPLE).encode("euc-kr"))
+
+    monkeypatch.setattr(kma_hub.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(kma_hub.time, "sleep", lambda s: None)
+    rows = kma_hub.fetch_hours("key", datetime(2026, 9, 26, 12, tzinfo=SEOUL_TZ), datetime(2026, 9, 26, 23, tzinfo=SEOUL_TZ))
+    assert len(calls) == 3
+    assert [stamp.hour for stamp, _ in rows] == [12, 23]
+
+
+def test_gives_up_after_the_last_attempt(monkeypatch) -> None:
+    import pytest
+
+    from app.services import kma_hub
+
+    calls = []
+
+    def urlopen(url, timeout, context):
+        calls.append(url)
+        raise TimeoutError("The read operation timed out")
+
+    monkeypatch.setattr(kma_hub.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(kma_hub.time, "sleep", lambda s: None)
+    with pytest.raises(TimeoutError):
+        kma_hub.fetch_hours("key", datetime(2026, 9, 26, 12, tzinfo=SEOUL_TZ), datetime(2026, 9, 26, 23, tzinfo=SEOUL_TZ))
+    assert len(calls) == kma_hub.ATTEMPTS
+
+
+def test_a_client_error_is_not_retried(monkeypatch) -> None:
+    import urllib.error
+
+    import pytest
+
+    from app.services import kma_hub
+
+    calls = []
+
+    def urlopen(url, timeout, context):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 403, "Forbidden", None, None)
+
+    monkeypatch.setattr(kma_hub.urllib.request, "urlopen", urlopen)
+    with pytest.raises(urllib.error.HTTPError):
+        kma_hub.fetch_hours("key", datetime(2026, 9, 26, 12, tzinfo=SEOUL_TZ), datetime(2026, 9, 26, 23, tzinfo=SEOUL_TZ))
+    assert len(calls) == 1

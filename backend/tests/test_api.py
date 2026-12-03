@@ -34,6 +34,8 @@ def test_sensor_sites_are_geojson_points() -> None:
         lon, lat = feature["geometry"]["coordinates"]
         assert 127.44 < lon < 127.47 and 36.62 < lat < 36.64
         assert feature["properties"]["sensor"] == feature["id"]
+        # No SENSOR_API_KEY in tests: nothing collected, so no live reading yet.
+        assert feature["properties"]["reading"] is None
 
 
 def test_daytime_shadows_are_geojson() -> None:

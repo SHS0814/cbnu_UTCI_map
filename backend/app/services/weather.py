@@ -97,6 +97,11 @@ class WeatherStore:
             return rows[index]
         return None
 
+    def observed(self, stamp: datetime, column: str) -> float | None:
+        """The value observed for the hour ending at ``stamp`` (no filling), or None."""
+        row = self._row(stamp)
+        return None if row is None else row.get(column)
+
     def _last_value(self, stamp: datetime, column: str) -> float | None:
         """Value at ``stamp``, or the latest one within MISSING_FILL before it.
 

@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from shapely.geometry import mapping
 
 from app.config import settings
-from app.services import routing, vworld_tiles, wind
+from app.services import routing, sensor_live, vworld_tiles, wind
 from app.services.geometry import to_wgs84
 from app.services.grid import CELL_M
 from app.services.shadow import building_shadows
@@ -44,8 +44,12 @@ def buildings(request: Request) -> dict:
 
 @router.get("/api/sensors")
 def sensor_sites(request: Request) -> dict:
-    """Where the campus environment sensors stand; positions only, no readings."""
-    return request.app.state.sensors
+    """Campus environment sensors: position, record statistics where known, and
+    ``reading``, the latest value minus the sensor's night offset (null until
+    there is a clean reading of the last 30 minutes and an offset; SNS-07)."""
+    return sensor_live.feature_collection(
+        request.app.state.sensor_store, request.app.state.sensors, datetime.now(SEOUL_TZ)
+    )
 
 
 @router.get("/api/route")
