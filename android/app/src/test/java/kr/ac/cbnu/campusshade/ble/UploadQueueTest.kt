@@ -1,25 +1,24 @@
 package kr.ac.cbnu.campusshade.ble
 
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Nothing here touches the network: sends and delays are fakes. */
 class UploadQueueTest {
-    private val sends = mutableListOf<Pair<HttpUrl, (SendOutcome) -> Unit>>()
+    private val sends = mutableListOf<Pair<Request, (SendOutcome) -> Unit>>()
     private val delays = mutableListOf<Pair<Long, () -> Unit>>()
     private val events = mutableListOf<UploadQueue.Event>()
 
     private fun queue(capacity: Int = 200) = UploadQueue(
-        send = { url, done -> sends += url to done },
+        send = { request, done -> sends += request to done },
         schedule = { ms, task -> delays += ms to task },
         onEvent = { events += it },
         capacity = capacity,
         retryDelaysMs = listOf(10, 20),
     )
 
-    private fun url(n: Int) = "http://example.invalid/sensing/?n=$n".toHttpUrl()
+    private fun url(n: Int) = Request.Builder().url("http://example.invalid/sensing/?n=$n").build()
 
     private fun answer(outcome: SendOutcome) = sends.removeAt(0).second(outcome)
 
@@ -29,7 +28,7 @@ class UploadQueueTest {
         q.offer("b", url(2))
         assertEquals(1, sends.size)
         answer(SendOutcome.Ok)
-        assertEquals(url(2), sends.single().first)
+        assertEquals(url(2).url, sends.single().first.url)
         answer(SendOutcome.Ok)
         assertEquals(listOf(UploadQueue.Event.Sent("a"), UploadQueue.Event.Sent("b")), events)
         assertEquals(0, q.size)
@@ -65,7 +64,7 @@ class UploadQueueTest {
         q.offer("b", url(2))
         answer(SendOutcome.Fail("HTTP 400"))
         assertEquals(0, delays.size)
-        assertEquals(url(2), sends.single().first)
+        assertEquals(url(2).url, sends.single().first.url)
         assertEquals(UploadQueue.Event.Dropped("a", "HTTP 400"), events.single())
     }
 
@@ -76,7 +75,7 @@ class UploadQueueTest {
         q.offer("c", url(3))
         assertEquals(listOf(UploadQueue.Event.Dropped("b", "queue full")), events)
         answer(SendOutcome.Ok)
-        assertEquals(url(3), sends.single().first)
+        assertEquals(url(3).url, sends.single().first.url)
         assertEquals(1, q.size)
     }
 }

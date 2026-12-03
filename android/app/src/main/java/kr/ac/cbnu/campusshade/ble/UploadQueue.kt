@@ -1,6 +1,6 @@
 package kr.ac.cbnu.campusshade.ble
 
-import okhttp3.HttpUrl
+import okhttp3.Request
 
 /** What one send attempt came to. */
 sealed interface SendOutcome {
@@ -22,7 +22,7 @@ sealed interface SendOutcome {
  * Every call, and every callback they make, must happen on one thread.
  */
 class UploadQueue(
-    private val send: (HttpUrl, (SendOutcome) -> Unit) -> Unit,
+    private val send: (Request, (SendOutcome) -> Unit) -> Unit,
     private val schedule: (Long, () -> Unit) -> Unit,
     private val onEvent: (Event) -> Unit,
     private val capacity: Int = 200,
@@ -34,7 +34,7 @@ class UploadQueue(
         data class Dropped(override val key: Any, val reason: String) : Event
     }
 
-    private class Item(val key: Any, val url: HttpUrl) {
+    private class Item(val key: Any, val request: Request) {
         var failures = 0
     }
 
@@ -43,8 +43,8 @@ class UploadQueue(
 
     val size: Int get() = items.size
 
-    fun offer(key: Any, url: HttpUrl) {
-        items.addLast(Item(key, url))
+    fun offer(key: Any, request: Request) {
+        items.addLast(Item(key, request))
         while (items.size > capacity) {
             // Never pull the head out from under a request in flight.
             val victim = if (busy && items.size > 1) items.removeAt(1) else items.removeFirst()
@@ -57,7 +57,7 @@ class UploadQueue(
         if (busy) return
         val item = items.firstOrNull() ?: return
         busy = true
-        send(item.url) { outcome -> finished(item, outcome) }
+        send(item.request) { outcome -> finished(item, outcome) }
     }
 
     private fun finished(item: Item, outcome: SendOutcome) {

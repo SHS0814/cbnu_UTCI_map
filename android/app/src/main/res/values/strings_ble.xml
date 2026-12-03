@@ -3,6 +3,7 @@
     <!-- 폰 BLE 수집 (kr.ac.cbnu.campusshade.ble) -->
     <string name="ble_permission_title">주변 센서 수집</string>
     <string name="ble_permission_why">캠퍼스 센서가 블루투스로 내보내는 기온·CO2 값을 이 폰이 받아 수업용 센서 서버에 올립니다. 앱을 켜 둔 동안에만 수집하며, 이를 위해 주변 블루투스 기기를 찾는 권한이 필요해요. 폰의 위치는 수집하거나 보내지 않습니다.</string>
+    <string name="ble_permission_why_opensrc">캠퍼스 센서가 블루투스로 내보내는 값을 이 폰이 받아 수업용 센서 서버에 올립니다. 앱을 켜 둔 동안에만 수집해요. 연구실 센서 값에는 위치를 붙이지 않지만, 오픈소스 센서(opensrc1~5) 값은 서버 규정상 받은 순간의 폰 GPS 위치를 함께 보내야 해서 위치 권한도 요청합니다. 위치를 거부해도 연구실 센서 수집은 됩니다.</string>
     <string name="ble_permission_continue">계속</string>
     <string name="ble_permission_denied">권한이 없어 센서 수집을 켤 수 없어요. 나중에 다시 켜거나 설정에서 권한을 허용해 주세요.</string>
     <string name="ble_open_settings">설정 열기</string>

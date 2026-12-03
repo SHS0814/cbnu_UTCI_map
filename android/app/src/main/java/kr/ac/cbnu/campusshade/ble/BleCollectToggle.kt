@@ -31,18 +31,20 @@ class BleCollectToggle(
 
     private val launcher = activity.registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) { granted ->
-        if (granted.isNotEmpty() && granted.values.all { it }) startCollecting() else denied()
+    ) {
+        // Only the scan permission decides; a refused location just leaves opensrc unsent.
+        if (BlePermissions.missing(activity).isEmpty()) startCollecting() else denied()
     }
 
     val isOn: Boolean get() = collector.isEnabled
 
     fun turnOn() {
-        val missing = BlePermissions.missing(activity)
+        val missing = BlePermissions.missing(activity) + BlePermissions.missingOptional(activity)
         if (missing.isEmpty()) return startCollecting()
+        val why = if (BleCollector.opensrcUploadConfigured) R.string.ble_permission_why_opensrc else R.string.ble_permission_why
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.ble_permission_title)
-            .setMessage(R.string.ble_permission_why)
+            .setMessage(why)
             .setPositiveButton(R.string.ble_permission_continue) { _, _ -> launcher.launch(missing.toTypedArray()) }
             .setNegativeButton(android.R.string.cancel) { _, _ -> onResult(false) }
             .setOnCancelListener { onResult(false) }

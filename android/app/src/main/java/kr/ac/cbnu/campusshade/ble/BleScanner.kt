@@ -9,9 +9,14 @@ import android.bluetooth.le.ScanSettings
 import android.os.ParcelUuid
 
 /**
- * A low-power BLE scan for advertisements carrying the Environmental Sensing
- * service (0x181A), either in the service UUID list or as service data.
- * The caller checks permissions before [start].
+ * A BLE scan for advertisements carrying the Environmental Sensing service
+ * (0x181A), either in the service UUID list or as service data, with the
+ * verified collector app's settings (BleScanService.java): LOW_LATENCY,
+ * ALL_MATCHES, MATCH_MODE_AGGRESSIVE, MATCH_NUM_MAX_ADVERTISEMENT, no report
+ * delay, and extended advertising where the phone supports it. Its HCI logs
+ * showed the system cutting the scan window over time, so the caller restarts
+ * the scan per [ScanHealth]. It only runs while the app is in the foreground and
+ * the user has turned collection on. The caller checks permissions before [start].
  */
 class BleScanner(
     private val adapter: BluetoothAdapter,
@@ -58,12 +63,27 @@ class BleScanner(
             ScanFilter.Builder().setServiceData(ENVIRONMENTAL_SENSING, ByteArray(0)).build(),
         )
         val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setCallbackType(ScanSettings.CALLBACK_TYPE_ALL_MATCHES)
             .setReportDelay(0)
+            .setMatchMode(ScanSettings.MATCH_MODE_AGGRESSIVE)
+            .setNumOfMatches(ScanSettings.MATCH_NUM_MAX_ADVERTISEMENT)
+            .apply {
+                // Longer (tagged) advertisements may come as extended ones; legacy still arrives too.
+                if (adapter.isLeExtendedAdvertisingSupported) {
+                    setLegacy(false).setPhy(ScanSettings.PHY_LE_ALL_SUPPORTED)
+                }
+            }
             .build()
         scanner.startScan(filters, settings, callback)
         running = true
         return true
+    }
+
+    /** Stop and start again with the same settings (see [ScanHealth]). */
+    fun restart(): Boolean {
+        stop()
+        return start()
     }
 
     @SuppressLint("MissingPermission")

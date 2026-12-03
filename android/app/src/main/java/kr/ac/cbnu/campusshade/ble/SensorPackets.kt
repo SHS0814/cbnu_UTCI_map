@@ -25,8 +25,9 @@ sealed interface SensorPacket {
     ) : SensorPacket
 
     /**
-     * An open-source sensor, local name opensrc1..5. The upload API (section 2)
-     * excludes these five, so they are parsed only to be told apart and are never sent.
+     * An open-source sensor opensrc1..5, known by MAC or name ([CampusSensors]).
+     * Section 2's GET upload excludes these five; they go to the team upload
+     * POST /sensor/opensrc/upload/ instead ([OpensrcUpload]).
      */
     data class Opensrc(
         override val mac: String,
@@ -61,8 +62,9 @@ sealed interface ParseResult {
  * guess never reaches the server. This must be checked on campus (see README).
  *
  * Open-source sensors (opensrc1..5): the 13-byte "<hHBHHI" format of the team's
- * Raspberry Pi code (pi/team9_sensor/packet.py); bytes after 13 are ignored, and
- * the Pi's "no data" marker (0x7FFF, 0xFFFF) is rejected.
+ * Raspberry Pi code (pi/team9_sensor/packet.py) and the verified collector app's
+ * SensorPacket.java; bytes after 13 (an HMAC tag on some firmware) are ignored,
+ * and the Pi's "no data" marker (0x7FFF, 0xFFFF) is rejected.
  */
 object SensorPackets {
     const val LAB_LENGTH = 8
@@ -71,7 +73,6 @@ object SensorPackets {
     /** Lab sensor numbers 1..34; these five are the open-source sensors' slots. */
     private val OPENSRC_SLOTS = setOf(7, 15, 31, 32, 33)
     private val LAB_NAME = Regex("""^sensor\s*0*(\d{1,2})$""", RegexOption.IGNORE_CASE)
-    private val OPENSRC_NAME = Regex("""^opensrc([1-5])$""", RegexOption.IGNORE_CASE)
 
     const val NO_DATA_TEMP_RAW: Short = 0x7FFF
     const val NO_DATA_HUMIDITY_RAW = 0xFFFF
@@ -96,10 +97,15 @@ object SensorPackets {
         return String.format(Locale.US, "sensor %02d", number)
     }
 
+    /**
+     * Classify and parse one advertisement. Like the verified collector app, an
+     * open-source sensor is recognised by MAC first and by name second; lab
+     * sensors have no published MAC list, so they are recognised by name.
+     */
     fun parse(localName: String?, mac: String, data: ByteArray?, nowSec: Long): ParseResult {
         val name = localName?.trim().orEmpty()
+        CampusSensors.identify(name, mac)?.let { return parseOpensrc(it.name, mac, data) }
         labSensorName(name)?.let { return parseLab(it, mac, data, nowSec) }
-        OPENSRC_NAME.matchEntire(name)?.let { return parseOpensrc(name.lowercase(Locale.US), mac, data) }
         return ParseResult.NotASensor
     }
 

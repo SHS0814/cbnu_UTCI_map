@@ -5,11 +5,20 @@ data class BleStatus(
     val state: State = State.OFF,
     /** Lab sensors heard since collection was turned on ("sensor 05", ...). */
     val sensorsSeen: Set<String> = emptySet(),
-    /** opensrc1..5 heard; the upload API excludes them, so they are never sent. */
+    /** opensrc1..5 heard (by MAC or name). */
     val opensrcSeen: Set<String> = emptySet(),
-    /** Distinct (sensor, timestamp) readings queued for upload. */
+    /** Whether opensrc readings are being uploaded (team POST API), and if not why. */
+    val opensrcUpload: OpensrcUpload = OpensrcUpload.NO_KEY,
+    /** Distinct (sensor, timestamp) readings queued for upload, both APIs. */
     val readings: Int = 0,
     val uploadsOk: Int = 0,
+    /** Of [uploadsOk], how many went to the opensrc team upload. */
+    val opensrcUploadsOk: Int = 0,
+    /** opensrc advertisements not sent because the RSSI or the GPS fix was missing. */
+    val opensrcSkipped: Int = 0,
+    val lastSkipped: String? = null,
+    /** Scan restarts after 25 minutes or a silent minute ([ScanHealth]). */
+    val scanRestarts: Int = 0,
     val uploadsFailed: Int = 0,
     val queued: Int = 0,
     /** Advertisements from a campus sensor whose payload was refused. */
@@ -18,6 +27,16 @@ data class BleStatus(
     /** Why the last refused payload was refused, with its bytes in hex. */
     val lastRejected: String? = null,
 ) {
+    enum class OpensrcUpload {
+        ON,
+        /** Built without OPENSRC_KEY: opensrc readings are only counted. */
+        NO_KEY,
+        /** Needs ACCESS_FINE_LOCATION for the phone's GPS position. */
+        NO_LOCATION_PERMISSION,
+        /** The server refused 5 opensrc uploads in a row (usually a wrong key). */
+        STOPPED_REJECTED,
+    }
+
     enum class State {
         /** Collection is turned off. */
         OFF,

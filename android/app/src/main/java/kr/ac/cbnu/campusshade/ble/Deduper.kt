@@ -15,6 +15,9 @@ class Deduper(private val capacity: Int = 2048) {
     fun firstTime(sensor: String, timestamp: Long): Boolean =
         seen.put(sensor to timestamp, Unit) == null
 
+    /** Whether a pair was already taken, without taking it. */
+    fun contains(sensor: String, timestamp: Long): Boolean = (sensor to timestamp) in seen
+
     /** Forget a pair, so a reading whose upload was dropped can be taken again. */
     fun forget(sensor: String, timestamp: Long) {
         seen.remove(sensor to timestamp)

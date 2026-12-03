@@ -108,6 +108,37 @@ class SensorPacketsTest {
         assertTrue(SensorPackets.parse("opensrc4", mac, marker, 0) is ParseResult.Rejected)
     }
 
+    /** Verified app's SensorPacketTest: an HMAC tag of 8 or 7 bytes after the 13 is ignored. */
+    @Test fun ignoresEightAndSevenByteTags() {
+        for (tagLength in listOf(8, 7)) {
+            val tagged = pdfExample + ByteArray(tagLength) { (0xA0 + it).toByte() }
+            val packet = ok(SensorPackets.parse("opensrc1", mac, tagged, 0)) as SensorPacket.Opensrc
+            assertEquals(27.64, packet.tempC, 1e-9)
+            assertEquals(400, packet.eco2)
+            assertEquals(1784154027L, packet.timestamp)
+        }
+    }
+
+    /** Verified app's PostDataTest RAW: 13 bytes really received from the team's Pi on 2026-09-30. */
+    @Test fun parsesRealPiPacket() {
+        val raw = bytes("770BF613013F00E301878FBC6A")
+        val packet = ok(SensorPackets.parse("opensrc3", "B8:27:EB:D3:40:06", raw, 0))
+        assertEquals(SensorPacket.Opensrc("B8:27:EB:D3:40:06", "opensrc3", 29.35, 51.10, 1, 63, 483, 1790742407L), packet)
+    }
+
+    @Test fun opensrcIsKnownByMacBeforeName() {
+        val data = bytes("c4098813011e009a0170d2bb6a")
+        // Its lab slot name, no name, or a lower-case MAC: still opensrc4 by MAC.
+        assertEquals("opensrc4", (ok(SensorPackets.parse("sensor 32", "D8:3A:DD:79:8F:80", data, 0)) as SensorPacket.Opensrc).name)
+        assertEquals("opensrc4", (ok(SensorPackets.parse(null, "d8:3a:dd:79:8f:80", data, 0)) as SensorPacket.Opensrc).name)
+        assertEquals("opensrc1", (ok(SensorPackets.parse("unknown", "88:A2:9E:9B:5F:09", data, 0)) as SensorPacket.Opensrc).name)
+        // An unknown MAC falls back to the name, including the pre-notice opensrc_teamN.
+        assertEquals("opensrc2", (ok(SensorPackets.parse("opensrc_team2", "11:22:33:44:55:66", data, 0)) as SensorPacket.Opensrc).name)
+        assertEquals("opensrc5", (ok(SensorPackets.parse("OPENSRC5", "11:22:33:44:55:66", data, 0)) as SensorPacket.Opensrc).name)
+        // Our team's own Pi is not one of the campus sensors.
+        assertEquals(ParseResult.NotASensor, SensorPackets.parse("Opensrc_team9", "B8:27:EB:2A:11:0F", data, 0))
+    }
+
     @Test fun rejectsShortOpensrcPacket() {
         assertTrue(SensorPackets.parse("opensrc1", mac, pdfExample.copyOf(12), 0) is ParseResult.Rejected)
         assertTrue(SensorPackets.parse("opensrc1", mac, null, 0) is ParseResult.Rejected)
