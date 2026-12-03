@@ -35,6 +35,7 @@ import kr.ac.cbnu.campusshade.ui.RouteCard
 import kr.ac.cbnu.campusshade.ui.SearchPanel
 import kr.ac.cbnu.campusshade.ui.SensorSheet
 import kr.ac.cbnu.campusshade.ui.SettingsDrawer
+import kr.ac.cbnu.campusshade.ui.TimeCardLabel
 import kr.ac.cbnu.campusshade.ui.TimeSheet
 import kr.ac.cbnu.campusshade.ui.WeatherCard
 import okhttp3.Call
@@ -213,7 +214,7 @@ class MainActivity : AppCompatActivity() {
     private fun configureControls() {
         timeSheet.onSlide = { progress, fromUser ->
             selectedMinutes = START_MINUTES + progress
-            if (fromUser) followingNow = false
+            followingNow = TimeCardLabel.followsNow(followingNow, if (fromUser) TimeCardLabel.Change.SLIDER_BY_USER else TimeCardLabel.Change.SLIDER_BY_CODE)
             updateTimeLabel()
             // APP-05: ask again 400 ms after the slider stops.
             if (fromUser) {
@@ -365,7 +366,7 @@ class MainActivity : AppCompatActivity() {
             this,
             { _, year, month, day ->
                 dataDate = LocalDate.of(year, month + 1, day)
-                followingNow = false
+                followingNow = TimeCardLabel.followsNow(followingNow, TimeCardLabel.Change.DATE_PICKED)
                 updateDataDateLabel()
                 requestForSelectedTime()
             },
@@ -383,7 +384,7 @@ class MainActivity : AppCompatActivity() {
     private fun setToCurrentTime(requestImmediately: Boolean) {
         val now = LocalDateTime.now(SEOUL_ZONE)
         selectedMinutes = (now.hour * 60 + now.minute).coerceIn(START_MINUTES, END_MINUTES)
-        followingNow = true
+        followingNow = TimeCardLabel.followsNow(followingNow, TimeCardLabel.Change.NOW)
         timeSheet.setProgress(selectedMinutes - START_MINUTES)
         updateTimeLabel()
         if (requestImmediately) requestForSelectedTime()
