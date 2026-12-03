@@ -200,6 +200,31 @@ adb reverse tcp:8000 tcp:8000
 - **날씨 카드**는 `/api/weather`의 현재 관측이고, 위치 권한을 주면 지금 시각에 한해 화면 가장자리 색과 `내 위치 체감` 줄로 서 있는 칸의 체감온도를 보여 줍니다.
 - 히트맵은 서버가 보낸 격자를 격자 한 칸당 한 픽셀인 비트맵으로 바꿔 `ImageSource`로 바닥에 깝니다. 지도 스타일 값은 `MapStyle.kt`, 체감온도 색상표는 `UtciHeatmap.kt`, 레이어 순서는 `map/MapLayers.kt`에 모았습니다.
 
+### 폰 BLE 수집
+
+사용자가 수집을 켜 두고 앱이 화면에 떠 있는 동안, 폰이 캠퍼스 센서의 BLE 광고를 받아 수업용 센서 서버에 올립니다. 코드는 `android/app/src/main/java/kr/ac/cbnu/campusshade/ble/`에 있고, 스캔·패킷·대상 판별·opensrc 전송은 실제 센서로 검증한 팀 과제 앱(`assignment/`, `com.example.rpiblecollector`)과 같은 방식입니다.
+
+| 센서 | 판별 | 전송 API | 보내는 값 |
+|---|---|---|---|
+| 연구실 센서 `sensor 1`~`34` (7·15·31·32·33 제외) | 광고 이름 (MAC 목록이 공개돼 있지 않음) | API v2 2절 `GET /sensor/sensing/?…&mode=mobile` | `mac`(센서), `sensor`(`sensor 05`), `sender`, `temp`, `co2`, `time`(센서 timestamp), `rssi` |
+| 오픈소스 센서 `opensrc1`~`5` | **MAC 우선**, 없으면 이름 (`opensrc_teamN`도 인식) | 팀 업로드 `POST /sensor/opensrc/upload/` (JSON) | `key`, `sensor`, `mac`, `temp`, `humidity`, `AQI`, `TVOC`, `eCO2`, `timestamp`, `lat`, `lon`, `sender`, `rssi` |
+
+- API v2 2절은 오픈소스 센서 5개를 `sensing/` 전송에서 뺍니다. 4절은 학생 팀이 올린 opensrc 업로드 기록(팀, 폰 GPS 위치 포함)을 조회하는 API라서, opensrc는 과제 앱처럼 팀 key로 `opensrc/upload/`에 올립니다.
+- **opensrc 전송 조건**: 팀 key가 빌드에 들어 있고(`OPENSRC_KEY`), 위치 권한이 있고, 30초 이내·정확도 100m 이내의 GPS 위치가 있고, RSSI가 -100~0일 때만 보냅니다(8주차 평가 기준). 고정 좌표로 대신하지 않습니다. 서버가 5번 연속 거부하면 key 문제로 보고 opensrc 전송을 멈춥니다. 연구실 센서 전송에는 위치를 붙이지 않습니다.
+- **팀 key**: 코드와 저장소에 넣지 않습니다. `API_BASE_URL`처럼 Gradle 속성으로 넣습니다. 없으면 opensrc는 수신만 하고 올리지 않습니다.
+
+  ```bash
+  echo 'OPENSRC_KEY=<조교에게 받은 팀 key>' >> ~/.gradle/gradle.properties
+  ```
+
+- **패킷**: opensrc는 13바이트 little-endian(온도×100 int16, 습도×100 uint16, AQI uint8, TVOC uint16, eCO2 uint16, timestamp uint32)이고 13바이트 뒤(HMAC 태그)는 무시합니다. 파이의 "데이터 없음" 표시(0x7FFF/0xFFFF)는 버립니다. 연구실 센서는 문서에 `기온 2B + co2 2B + timestamp 4B`만 있어서 같은 규칙(little-endian, 기온 int16 ×100, co2 uint16, timestamp uint32 초)으로 읽고, 길이가 8바이트가 아니거나 기온 -40~60°C·co2 10000ppm·timestamp ±24시간을 벗어나면 버립니다. 과제 앱은 연구실 센서를 다룬 적이 없으므로 **이 해석은 캠퍼스에서 실제 패킷으로 확인이 필요합니다.**
+- **스캔**: 서비스 UUID `0x181A` 필터 2종(UUID 목록 + Service Data), `LOW_LATENCY` + `MATCH_MODE_AGGRESSIVE` + `reportDelay 0`, 지원 기기는 extended 광고까지 받습니다. 25분마다, 또는 캠퍼스 센서 패킷이 1분간 없으면 스캔을 다시 시작합니다. 과제 앱과 달리 Foreground Service 없이 앱이 화면에 있을 때만 스캔합니다.
+- **중복·재시도**: 같은 센서의 같은 timestamp는 한 번만 올립니다(GPS가 없어 못 보낸 opensrc 값은 다음 광고 때 다시 시도). 네트워크 오류·5xx·429는 2s/5s/15s 뒤 다시 보내고 그래도 안 되면 버리며, 대기열이 200개를 넘으면 가장 오래된 것을 버립니다. 4xx와 응답 본문이 성공이 아닌 경우(`status`≠`success`, `result`≠`Success`)는 다시 보내지 않습니다. opensrc `out_of_range`는 서버에 저장되므로 성공으로 셉니다.
+- **sender**: 설치할 때 한 번 만든 무작위 UUID(SharedPreferences)입니다. 과제 앱은 4주차 PDF대로 `ANDROID_ID`를 썼지만, API v2는 `sender`를 "전송 기기 ID, 스마트폰 uuid 등"으로만 정해 두어 기기 고유 ID를 쓰지 않습니다.
+- **권한**: Android 12 이상은 `BLUETOOTH_SCAN`(`neverForLocation`, 스캔 결과로 위치를 추정하지 않음)만 필수이고, opensrc 전송을 켠 빌드에서는 GPS용 `ACCESS_FINE_LOCATION`을 함께 요청합니다(거부해도 연구실 센서 수집은 됨). 11 이하는 `ACCESS_FINE_LOCATION`과 위치 서비스가 필요합니다. 수집을 켜는 순간 이유를 설명하고 요청하며, 거부·블루투스 꺼짐은 안내 후 설정으로 보냅니다.
+- **진입점**: `BleCollector.get(context)`의 `start()`/`stop()`/`addListener { status -> }`, 스위치에서는 `BleCollectToggle(activity) { on -> }`의 `turnOn()`/`turnOff()`(권한 요청 포함).
+- **디버그 확인**: debug 빌드에는 런처 아이콘 **BLE 수집 테스트**가 하나 더 생깁니다. 스위치를 켜면 실제 서버로 올라가므로 캠퍼스에서만 켜고, `lab sensors`, `opensrc upload`, `uploads ok`, `last rejected`(거부된 패킷의 hex), `last skipped`(GPS·RSSI로 못 보낸 이유)를 봅니다. 연구실 센서는 `GET /sensor/api/map`의 `mode: "mobile"` 항목, opensrc는 `GET /sensor/opensrc/api/teams/latest?team=…`로 확인합니다.
+
 ## API
 
 시각을 받는 엔드포인트(`/api/shadows`, `/api/microclimate`, `/api/wind`, `/api/route`)는 다음 중 한 형식을 씁니다.

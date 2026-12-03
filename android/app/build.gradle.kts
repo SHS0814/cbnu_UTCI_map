@@ -20,6 +20,13 @@ android {
             .orElse("http://10.0.2.2:8000/")
             .get()
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+
+        // Team key for uploading opensrc1~5 readings (POST /sensor/opensrc/upload/).
+        // Never commit it: put OPENSRC_KEY=... in ~/.gradle/gradle.properties or pass
+        // -POPENSRC_KEY=...; without it the app does not upload opensrc readings.
+        val opensrcKey = providers.gradleProperty("OPENSRC_KEY").orElse("").get()
+            .replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "OPENSRC_KEY", "\"$opensrcKey\"")
     }
 
     buildFeatures {
@@ -42,4 +49,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation("junit:junit:4.13.2")
+    // Android's org.json is a stub in local unit tests; this is the real one.
+    testImplementation("org.json:json:20240303")
 }
