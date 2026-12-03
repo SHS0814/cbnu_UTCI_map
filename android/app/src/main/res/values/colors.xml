@@ -10,4 +10,7 @@
     <color name="text_secondary">#5F6368</color>
     <color name="text_hint">#9AA0A6</color>
     <color name="divider">#E5E7EB</color>
+    <!-- 지도 위 출발·도착 점과 같은 색 (MapStyle.routeStartColor·routeEndColor) -->
+    <color name="route_start">#16A34A</color>
+    <color name="route_end">#DC2626</color>
 </resources>
