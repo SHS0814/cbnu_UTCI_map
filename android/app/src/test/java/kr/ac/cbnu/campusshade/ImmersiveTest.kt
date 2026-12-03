@@ -6,9 +6,11 @@ import kr.ac.cbnu.campusshade.MapTapAction.HIDE_UI
 import kr.ac.cbnu.campusshade.MapTapAction.OPEN_SENSOR
 import kr.ac.cbnu.campusshade.MapTapAction.SELECT_BUILDING
 import kr.ac.cbnu.campusshade.MapTapAction.SELECT_BUILDING_AND_SHOW_UI
+import kr.ac.cbnu.campusshade.MapTapAction.SELECT_ROUTE
 import kr.ac.cbnu.campusshade.MapTapAction.SHOW_UI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -47,6 +49,21 @@ class ImmersiveTest {
             hidden = action == HIDE_UI
         }
         assertFalse(hidden)
+    }
+
+    @Test fun aRouteLineSelectsThatRouteAndNeverToggles() {
+        assertEquals(SELECT_ROUTE, tap(target = TapTarget.ROUTE))
+        assertEquals(SELECT_ROUTE, tap(hidden = true, target = TapTarget.ROUTE))
+        assertEquals(SELECT_ROUTE, tap(selection = true, target = TapTarget.ROUTE))
+    }
+
+    @Test fun navigatingNeverToggles() {
+        fun nav(target: TapTarget, hidden: Boolean = false) = Immersive.onMapTap(hidden, false, false, target, navigating = true)
+        assertNull(nav(TapTarget.EMPTY))
+        assertNull(nav(TapTarget.EMPTY, hidden = true))
+        assertNull(nav(TapTarget.ROUTE))
+        assertNull(nav(TapTarget.BUILDING))
+        assertEquals(OPEN_SENSOR, nav(TapTarget.SENSOR))
     }
 
     @Test fun backOnlyActsWhileHidden() {

@@ -1,13 +1,14 @@
 package kr.ac.cbnu.campusshade
 
-/** What a single tap on the map landed on. */
-enum class TapTarget { SENSOR, BUILDING, EMPTY }
+/** What a single tap on the map landed on. ROUTE is a route line (selects that route). */
+enum class TapTarget { SENSOR, ROUTE, BUILDING, EMPTY }
 
 /** What a single tap on the map does. */
 enum class MapTapAction {
     CLOSE_SEARCH_RESULTS,
     CLOSE_SELECTION,
     OPEN_SENSOR,
+    SELECT_ROUTE,
     SELECT_BUILDING,
     /** The selection card lives in the hidden UI, so selecting brings the UI back. */
     SELECT_BUILDING_AND_SHOW_UI,
@@ -29,12 +30,28 @@ object Immersive {
      * A single tap on the map. While the UI shows, an open panel closes first
      * and a tap on a map element keeps its own action; only a tap on empty map
      * with nothing open hides the UI. While hidden, nothing is open on screen,
-     * so empty map brings the UI back and elements keep their actions.
+     * so empty map brings the UI back and elements keep their actions. A tap on
+     * a route line selects that route. While navigating only a sensor tap does
+     * anything (null: nothing to do), so immersive mode never toggles.
      */
-    fun onMapTap(uiHidden: Boolean, searchResultsOpen: Boolean, selectionOpen: Boolean, target: TapTarget): MapTapAction {
+    fun onMapTap(
+        uiHidden: Boolean,
+        searchResultsOpen: Boolean,
+        selectionOpen: Boolean,
+        target: TapTarget,
+        navigating: Boolean = false,
+    ): MapTapAction? {
+        // 안내 중에는 몰입 모드를 켜고 끄지 않는다 (요소 탭은 그대로).
+        if (navigating) {
+            return when (target) {
+                TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
+                else -> null
+            }
+        }
         if (uiHidden) {
             return when (target) {
                 TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
+                TapTarget.ROUTE -> MapTapAction.SELECT_ROUTE
                 TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING_AND_SHOW_UI
                 TapTarget.EMPTY -> MapTapAction.SHOW_UI
             }
@@ -42,6 +59,7 @@ object Immersive {
         if (searchResultsOpen) return MapTapAction.CLOSE_SEARCH_RESULTS
         return when (target) {
             TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
+            TapTarget.ROUTE -> MapTapAction.SELECT_ROUTE
             TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING
             TapTarget.EMPTY -> if (selectionOpen) MapTapAction.CLOSE_SELECTION else MapTapAction.HIDE_UI
         }

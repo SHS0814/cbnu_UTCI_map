@@ -19,6 +19,9 @@ object RouteStyle {
     const val LINE_OPACITY = 0.9f
     /** Half-transparent white casing, so the base map shows through around the line. */
     const val CASING_COLOR = 0xB3FFFFFF.toInt()
+    /** Routes not selected: thinner and fainter grey dashes. */
+    const val OTHER_WIDTH_SCALE = 0.75f
+    const val OTHER_OPACITY = 0.7f
 
     /** The width MapLibre draws at [zoom] for exponential [stops] (clamped outside them). */
     fun widthAt(stops: List<Pair<Float, Float>>, zoom: Float, base: Float = WIDTH_BASE): Float {

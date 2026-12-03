@@ -18,13 +18,14 @@ class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMain
     var isHidden = false
         private set
 
-    // 위는 검색창과 ≡, 아래는 선택 카드와 정보 바, 좌우는 각 쪽의 카드·버튼
+    // 위는 검색창과 ≡, 아래는 선택 카드·정보 바·경로 시트, 좌우는 각 쪽의 카드·버튼
     private val parts: List<Pair<View, Edge>> = listOf(
         binding.searchContainer to Edge.TOP,
         binding.leftControls to Edge.LEFT,
         binding.rightControls to Edge.RIGHT,
         binding.selectionCard to Edge.BOTTOM,
         binding.infoCard to Edge.BOTTOM,
+        binding.routeSheetInclude.root to Edge.BOTTOM,
     )
 
     private val showOnBack = object : OnBackPressedCallback(false) {

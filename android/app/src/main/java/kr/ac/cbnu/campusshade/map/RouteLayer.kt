@@ -1,15 +1,23 @@
 package kr.ac.cbnu.campusshade.map
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.PointF
+import android.graphics.RectF
 import androidx.core.content.ContextCompat
+import kr.ac.cbnu.campusshade.LngLat
 import kr.ac.cbnu.campusshade.MapStyle
 import kr.ac.cbnu.campusshade.Place
 import kr.ac.cbnu.campusshade.Places
 import kr.ac.cbnu.campusshade.R
+import kr.ac.cbnu.campusshade.RouteOption
+import kr.ac.cbnu.campusshade.RoutePlan
 import kr.ac.cbnu.campusshade.RouteStyle
+import org.json.JSONArray
+import org.json.JSONObject
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.expressions.Expression.all
-import org.maplibre.android.style.expressions.Expression.color
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.exponential
 import org.maplibre.android.style.expressions.Expression.get
@@ -17,7 +25,6 @@ import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.match
 import org.maplibre.android.style.expressions.Expression.stop
-import org.maplibre.android.style.expressions.Expression.switchCase
 import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -27,48 +34,72 @@ import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
-import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
 /**
- * Walking routes (/api/route) and their start/end pins, over the labels to
- * stand out. Lines are walkway-thin (RouteStyle) with a half-transparent
- * casing, so the paths under them stay visible; later routes in the response
- * draw over earlier ones. The pins are teardrops whose tip points at the place.
+ * Walking routes (/api/route) and their start/end pins, over the labels.
+ * The selected route is navy with its sunny stretches (exposure) painted
+ * orange, the others thin grey dashes; a small bubble over the selected line
+ * tells its sun (or shade) difference from the shortest. Lines are
+ * walkway-thin (RouteStyle) so the paths under them stay visible. The pins are
+ * teardrops whose tip points at the place.
  */
 class RouteLayer(private val style: Style, context: Context) {
     init {
         style.addSource(GeoJsonSource(MapStyle.ROUTE_SOURCE, EMPTY_FEATURE_COLLECTION))
         style.addLayer(
-            LineLayer(MapStyle.ROUTE_CASING_LAYER, MapStyle.ROUTE_SOURCE).withProperties(
-                lineColor(RouteStyle.CASING_COLOR),
-                lineWidth(zoomWidth(RouteStyle.CASING_WIDTH)),
-                lineCap(Property.LINE_CAP_ROUND),
+            LineLayer(MapStyle.ROUTE_OTHER_LAYER, MapStyle.ROUTE_SOURCE)
+                .withFilter(eq(get("selected"), literal(false)))
+                .withProperties(
+                    lineColor(MapStyle.routeOtherColor),
+                    lineWidth(zoomWidth(RouteStyle.LINE_WIDTH, RouteStyle.OTHER_WIDTH_SCALE)),
+                    lineOpacity(RouteStyle.OTHER_OPACITY),
+                    lineDasharray(arrayOf(1.5f, 1.8f)),
+                    lineJoin(Property.LINE_JOIN_ROUND),
+                )
+        )
+        style.addLayer(
+            LineLayer(MapStyle.ROUTE_CASING_LAYER, MapStyle.ROUTE_SOURCE)
+                .withFilter(eq(get("selected"), literal(true)))
+                .withProperties(
+                    lineColor(RouteStyle.CASING_COLOR),
+                    lineWidth(zoomWidth(RouteStyle.CASING_WIDTH)),
+                    lineCap(Property.LINE_CAP_ROUND),
+                    lineJoin(Property.LINE_JOIN_ROUND),
+                )
+        )
+        style.addLayer(
+            LineLayer(MapStyle.ROUTE_LAYER, MapStyle.ROUTE_SOURCE)
+                .withFilter(eq(get("selected"), literal(true)))
+                .withProperties(
+                    lineColor(MapStyle.routeSelectedColor),
+                    lineWidth(zoomWidth(RouteStyle.LINE_WIDTH)),
+                    lineOpacity(RouteStyle.LINE_OPACITY),
+                    lineCap(Property.LINE_CAP_ROUND),
+                    lineJoin(Property.LINE_JOIN_ROUND),
+                )
+        )
+        style.addSource(GeoJsonSource(MapStyle.ROUTE_SUN_SOURCE, EMPTY_FEATURE_COLLECTION))
+        style.addLayer(
+            LineLayer(MapStyle.ROUTE_SUN_LAYER, MapStyle.ROUTE_SUN_SOURCE).withProperties(
+                lineColor(MapStyle.routeSunColor),
+                lineWidth(zoomWidth(RouteStyle.LINE_WIDTH)),
+                lineCap(Property.LINE_CAP_BUTT),
                 lineJoin(Property.LINE_JOIN_ROUND),
             )
         )
+        style.addSource(GeoJsonSource(MapStyle.ROUTE_BUBBLE_SOURCE, EMPTY_FEATURE_COLLECTION))
         style.addLayer(
-            LineLayer(MapStyle.ROUTE_LAYER, MapStyle.ROUTE_SOURCE).withProperties(
-                lineColor(
-                    // 추울 때(mode=cold)의 coolest는 햇볕길이라 따뜻한 색으로 그린다.
-                    switchCase(
-                        all(eq(get("mode"), literal("cold")), eq(get("kind"), literal("coolest"))),
-                        color(MapStyle.routeSunnyColor),
-                        match(
-                            get("kind"), color(MapStyle.routeShortestColor),
-                            stop("balanced", color(MapStyle.routeBalancedColor)),
-                            stop("coolest", color(MapStyle.routeCoolestColor)),
-                        ),
-                    )
-                ),
-                lineWidth(zoomWidth(RouteStyle.LINE_WIDTH)),
-                lineOpacity(RouteStyle.LINE_OPACITY),
-                lineCap(Property.LINE_CAP_ROUND),
-                lineJoin(Property.LINE_JOIN_ROUND),
+            SymbolLayer(MapStyle.ROUTE_BUBBLE_LAYER, MapStyle.ROUTE_BUBBLE_SOURCE).withProperties(
+                iconImage(MapStyle.ROUTE_BUBBLE_IMAGE),
+                iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
             )
         )
         ContextCompat.getDrawable(context, R.drawable.ic_route_pin_start)?.let { style.addImage(RouteStyle.PIN_START_IMAGE, it) }
@@ -92,15 +123,56 @@ class RouteLayer(private val style: Style, context: Context) {
         )
     }
 
-    /** The routes FeatureCollection, or nothing for null. */
-    fun showRoutes(geoJson: String?) {
-        style.getSourceAs<GeoJsonSource>(MapStyle.ROUTE_SOURCE)?.setGeoJson(geoJson ?: EMPTY_FEATURE_COLLECTION)
+    /**
+     * Draws [routes] with [selected] on top in navy (sunny stretches orange when
+     * it has exposure) and the rest as grey dashes; [bubble] goes halfway along
+     * the selected route, none when null.
+     */
+    fun showRoutes(routes: List<RouteOption>, selected: String?, bubble: Bitmap?) {
+        val ordered = routes.sortedBy { it.kind == selected }
+        source(MapStyle.ROUTE_SOURCE)?.setGeoJson(collection(ordered.map { line(it.coordinates, it.kind, it.kind == selected) }))
+        val chosen = routes.firstOrNull { it.kind == selected }
+        val sunny = chosen?.let { RoutePlan.pieces(it) { e -> e.sun == true } }.orEmpty()
+        source(MapStyle.ROUTE_SUN_SOURCE)?.setGeoJson(collection(sunny.map { line(it, chosen!!.kind, true) }))
+        val mid = chosen?.let { RoutePlan.midpoint(it) }
+        if (bubble != null && mid != null) {
+            style.addImage(MapStyle.ROUTE_BUBBLE_IMAGE, bubble)
+            source(MapStyle.ROUTE_BUBBLE_SOURCE)?.setGeoJson(collection(listOf(point(mid))))
+        } else {
+            source(MapStyle.ROUTE_BUBBLE_SOURCE)?.setGeoJson(EMPTY_FEATURE_COLLECTION)
+        }
     }
+
+    fun clearRoutes() = showRoutes(emptyList(), null, null)
 
     fun showEnds(start: Place?, end: Place?) {
-        style.getSourceAs<GeoJsonSource>(MapStyle.ROUTE_POINT_SOURCE)?.setGeoJson(Places.endpointsGeoJson(start, end))
+        source(MapStyle.ROUTE_POINT_SOURCE)?.setGeoJson(Places.endpointsGeoJson(start, end))
     }
 
-    private fun zoomWidth(stops: List<Pair<Float, Float>>): Expression =
-        interpolate(exponential(RouteStyle.WIDTH_BASE), zoom(), *stops.map { (z, w) -> stop(z, w) }.toTypedArray())
+    /** The kind of the route line within [slop] px of [screen], selected one first; null when none. */
+    fun routeAt(map: MapLibreMap, screen: PointF, slop: Float): String? {
+        val box = RectF(screen.x - slop, screen.y - slop, screen.x + slop, screen.y + slop)
+        return map.queryRenderedFeatures(box, MapStyle.ROUTE_LAYER, MapStyle.ROUTE_SUN_LAYER, MapStyle.ROUTE_OTHER_LAYER)
+            .firstNotNullOfOrNull { f -> f.getStringProperty("kind") }
+    }
+
+    private fun source(id: String) = style.getSourceAs<GeoJsonSource>(id)
+
+    private fun zoomWidth(stops: List<Pair<Float, Float>>, scale: Float = 1f): Expression =
+        interpolate(exponential(RouteStyle.WIDTH_BASE), zoom(), *stops.map { (z, w) -> stop(z, w * scale) }.toTypedArray())
+
+    private fun coordinates(line: List<LngLat>) = JSONArray(line.map { JSONArray().put(it.lon).put(it.lat) })
+
+    private fun line(line: List<LngLat>, kind: String, selected: Boolean) = JSONObject()
+        .put("type", "Feature")
+        .put("geometry", JSONObject().put("type", "LineString").put("coordinates", coordinates(line)))
+        .put("properties", JSONObject().put("kind", kind).put("selected", selected))
+
+    private fun point(p: LngLat) = JSONObject()
+        .put("type", "Feature")
+        .put("geometry", JSONObject().put("type", "Point").put("coordinates", JSONArray().put(p.lon).put(p.lat)))
+        .put("properties", JSONObject())
+
+    private fun collection(features: List<JSONObject>) =
+        JSONObject().put("type", "FeatureCollection").put("features", JSONArray(features)).toString()
 }

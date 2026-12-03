@@ -31,7 +31,9 @@ import kr.ac.cbnu.campusshade.ui.FeltHere
 import kr.ac.cbnu.campusshade.ui.ImmersiveUi
 import kr.ac.cbnu.campusshade.ui.Legend
 import kr.ac.cbnu.campusshade.ui.MapSettingsPanel
-import kr.ac.cbnu.campusshade.ui.RouteCard
+import kr.ac.cbnu.campusshade.ui.RouteBubble
+import kr.ac.cbnu.campusshade.ui.RouteColors
+import kr.ac.cbnu.campusshade.ui.RouteSheet
 import kr.ac.cbnu.campusshade.ui.SearchPanel
 import kr.ac.cbnu.campusshade.ui.SensorSheet
 import kr.ac.cbnu.campusshade.ui.SettingsDrawer
@@ -72,7 +74,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var settingsDrawer: SettingsDrawer
     private lateinit var mapSettings: MapSettingsPanel
     private lateinit var search: SearchPanel
-    private lateinit var routeCard: RouteCard
+    private lateinit var routeSheet: RouteSheet
     private lateinit var weatherCard: WeatherCard
     private lateinit var legend: Legend
     private lateinit var feltHere: FeltHere
@@ -119,6 +121,9 @@ class MainActivity : AppCompatActivity() {
     private var routeStart: Place? = null
     private var routeEnd: Place? = null
     private var routeCall: Call? = null
+    // 받은 경로들과 그중 고른 것 (처음에는 추천 경로)
+    private var routeResult: RouteResult? = null
+    private var selectedRoute: String? = null
 
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -170,7 +175,7 @@ class MainActivity : AppCompatActivity() {
         mapSettings = settingsDrawer.mapSettings
         sensorSheet = SensorSheet(this)
         search = SearchPanel(this, binding)
-        routeCard = RouteCard(binding)
+        routeSheet = RouteSheet(this, binding)
         weatherCard = WeatherCard(this, binding) { isNow() }
         legend = Legend(binding.legend)
         feltHere = FeltHere(this, binding)
@@ -246,7 +251,10 @@ class MainActivity : AppCompatActivity() {
             map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 400)
         }
         binding.myLocationButton.setOnClickListener { onMyLocationClicked() }
-        routeCard.onClear = { clearRoute() }
+        routeSheet.onClear = { clearRoute() }
+        routeSheet.onSelect = { kind -> selectRoute(kind) }
+        search.onClearRoute = { clearRoute() }
+        search.onSelectionChanged = { open -> if (open) routeSheet.fold() else routeSheet.unfold() }
         binding.infoToggle.setOnClickListener { setBottomBarCollapsed(!settings.bottomBarCollapsed) }
         settingsDrawer.onBottomBarCollapsedPicked = { if (it != settings.bottomBarCollapsed) setBottomBarCollapsed(it) }
         showBottomBarCollapsed(settings.bottomBarCollapsed)
@@ -425,9 +433,11 @@ class MainActivity : AppCompatActivity() {
         val map = map ?: return false
         val screen = map.projection.toScreenLocation(point)
         val sensor = sensorAt(screen)
-        val building = if (sensor == null) buildingAt(screen) else null
+        val routeKind = if (sensor == null) routeAt(screen) else null
+        val building = if (sensor == null && routeKind == null) buildingAt(screen) else null
         val target = when {
             sensor != null -> TapTarget.SENSOR
+            routeKind != null -> TapTarget.ROUTE
             building != null -> TapTarget.BUILDING
             else -> TapTarget.EMPTY
         }
@@ -436,6 +446,7 @@ class MainActivity : AppCompatActivity() {
             MapTapAction.CLOSE_SEARCH_RESULTS -> search.hideResults()
             MapTapAction.CLOSE_SELECTION -> search.hideSelection()
             MapTapAction.OPEN_SENSOR -> sensorSheet.show(sensor ?: return true)
+            MapTapAction.SELECT_ROUTE -> selectRoute(routeKind ?: return true)
             MapTapAction.SELECT_BUILDING -> search.select(building ?: return true, moveCamera = false)
             MapTapAction.SELECT_BUILDING_AND_SHOW_UI -> {
                 search.select(building ?: return true, moveCamera = false)
@@ -443,6 +454,7 @@ class MainActivity : AppCompatActivity() {
             }
             MapTapAction.HIDE_UI -> immersive.hide()
             MapTapAction.SHOW_UI -> immersive.show()
+            null -> Unit
         }
         return true
     }
@@ -453,6 +465,13 @@ class MainActivity : AppCompatActivity() {
         val map = map ?: return null
         val slop = SENSOR_TAP_DP * resources.displayMetrics.density
         return layers?.sensors?.sensorAt(map, screen, slop, sensors)
+    }
+
+    // 경로 선은 가늘어서 손가락 크기만큼 넓게 찾는다.
+    private fun routeAt(screen: PointF): String? {
+        if (routeResult == null) return null
+        val map = map ?: return null
+        return layers?.routes?.routeAt(map, screen, ROUTE_TAP_DP * resources.displayMetrics.density)
     }
 
     private fun buildingAt(screen: PointF): Building? {
@@ -516,14 +535,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         routeCall?.cancel()
-        showRoute(null)
-        routeCard.showOrHide(
-            when {
-                start != null -> getString(R.string.route_pick_end, start.name)
-                end != null -> getString(R.string.route_pick_start, end.name)
-                else -> ""
-            }
-        )
+        clearRouteLines()
+        if (start == null && end == null) routeSheet.hide() else routeSheet.showPicking(start?.name, end?.name)
     }
 
     // ---- 내 위치 ----
@@ -754,7 +767,7 @@ class MainActivity : AppCompatActivity() {
         val start = routeStart ?: return
         val end = routeEnd ?: return
         if (mapStyle == null) return
-        routeCard.show(getString(R.string.route_loading))
+        routeSheet.showLoading(start.name, end.name)
         val url = api.url("api/route")
             .addQueryParameter("from_lat", start.point.latitude.toString())
             .addQueryParameter("from_lon", start.point.longitude.toString())
@@ -765,15 +778,43 @@ class MainActivity : AppCompatActivity() {
         routeCall = api.fetchJson(
             url,
             routeCall,
-            onError = { routeCard.setText(getString(R.string.route_failed)); showRoute(null) },
+            reportErrors = false,
+            onError = { code -> clearRouteLines(); routeSheet.showError(start.name, end.name, code) },
         ) { root ->
-            showRoute(root.getJSONObject("routes").toString())
-            routeCard.setText("${start.name} → ${end.name}\n" + RouteSummary.text(root))
+            val result = RouteParse.parse(root)
+            routeResult = result
+            selectedRoute = result.recommended
+            showSelectedRoute()
         }
     }
 
-    private fun showRoute(geoJson: String?) {
-        layers?.routes?.showRoutes(geoJson)
+    /** Picks [kind] among the routes shown: its card is outlined and its line drawn on top. */
+    private fun selectRoute(kind: String) {
+        if (routeResult?.route(kind) == null || kind == selectedRoute) return
+        selectedRoute = kind
+        showSelectedRoute()
+    }
+
+    private fun showSelectedRoute() {
+        val result = routeResult ?: return
+        val start = routeStart ?: return
+        val end = routeEnd ?: return
+        val chosen = result.route(selectedRoute)
+        val bubble = chosen?.let { RoutePlan.bubbleText(it, result.shortest) }?.let { text ->
+            val shade = RoutePlan.metric(chosen, result.shortest).shade
+            RouteBubble.render(this, text, if (shade) RouteColors.SHADE_TEXT else RouteColors.SUN)
+        }
+        layers?.routes?.showRoutes(result.routes, selectedRoute, bubble)
+        routeSheet.showRoutes(start.name, end.name, result, selectedRoute)
+        search.showRouteDestination(end.name)
+    }
+
+    /** No route lines, e.g. with only one end chosen or after an error. */
+    private fun clearRouteLines() {
+        routeResult = null
+        selectedRoute = null
+        layers?.routes?.clearRoutes()
+        search.showRouteDestination(null)
     }
 
     private fun showRouteEnds() {
@@ -784,9 +825,9 @@ class MainActivity : AppCompatActivity() {
         routeCall?.cancel()
         routeStart = null
         routeEnd = null
-        showRoute(null)
+        clearRouteLines()
         showRouteEnds()
-        routeCard.hide()
+        routeSheet.hide()
     }
 
     private fun selectedDateTime(): String =
@@ -898,6 +939,7 @@ class MainActivity : AppCompatActivity() {
         private val OBSERVED = DateTimeFormatter.ofPattern("M/d HH:mm")
         private const val SELECTED_ZOOM = 17.5
         private const val SENSOR_TAP_DP = 14f
+        private const val ROUTE_TAP_DP = 12f
         private const val LOCATION_INTERVAL_MS = 5_000L
         private const val FELT_RADIUS_M = 10.0
         private const val NOW_TOLERANCE_MINUTES = 30

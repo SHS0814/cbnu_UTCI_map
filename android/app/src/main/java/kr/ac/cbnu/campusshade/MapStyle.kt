@@ -20,12 +20,16 @@ object MapStyle {
     const val ROUTE_LAYER = "walk-routes-line"
     const val ROUTE_POINT_SOURCE = "walk-route-ends"
     const val ROUTE_POINT_LAYER = "walk-route-ends-circle"
-    // 최단은 회색, 균형은 보라, 그늘은 청록: 히트맵의 초록~빨강과 겹치지 않는 색
-    val routeShortestColor: Int = Color.rgb(55, 65, 81)
-    val routeBalancedColor: Int = Color.rgb(168, 85, 247)
-    val routeCoolestColor: Int = Color.rgb(6, 182, 212)
-    // 추울 때의 햇볕길(cold 모드의 coolest): 따뜻한 주황
-    val routeSunnyColor: Int = Color.rgb(245, 158, 11)
+    // 고른 경로는 남색에 햇빛 구간만 주황, 나머지 경로는 회색 점선 (경로 시트의 막대와 같은 색)
+    const val ROUTE_OTHER_LAYER = "walk-routes-other"
+    const val ROUTE_SUN_SOURCE = "walk-routes-sun"
+    const val ROUTE_SUN_LAYER = "walk-routes-sun-line"
+    const val ROUTE_BUBBLE_SOURCE = "walk-routes-bubble"
+    const val ROUTE_BUBBLE_LAYER = "walk-routes-bubble-symbol"
+    const val ROUTE_BUBBLE_IMAGE = "walk-routes-bubble-image"
+    val routeSelectedColor: Int = Color.rgb(30, 58, 138)
+    val routeSunColor: Int = Color.rgb(245, 158, 11)
+    val routeOtherColor: Int = Color.rgb(100, 116, 139)
     val routeStartColor: Int = Color.rgb(22, 163, 74)
     val routeEndColor: Int = Color.rgb(220, 38, 38)
     const val SENSOR_SOURCE = "campus-sensors"
