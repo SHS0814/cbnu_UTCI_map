@@ -13,9 +13,10 @@ from app.access_log import AccessLogMiddleware
 from app.api.routes import router
 from app.config import settings
 from app.db.repository import BuildingRepository
-from app.services import kma_hub
+from app.services import kma_hub, sensor_api, sensor_live
 from app.services.microclimate import MicroclimateModel
 from app.services.routing import WalkNetwork
+from app.services.sensor_store import MemorySensorStore, PostgresSensorStore, SensorStore
 from app.services.solar import SEOUL_TZ
 from app.services.surfaces import load_land_cover, load_street_trees
 from app.services.terrain import Terrain
@@ -61,6 +62,32 @@ async def keep_weather_current(store: WeatherStore, key: str) -> None:
         await asyncio.sleep(settings.weather_refresh_seconds)
 
 
+SITE_REFRESH = timedelta(hours=1)
+
+
+async def keep_sensors_current(store: SensorStore, key: str, weather: WeatherStore, retention: timedelta) -> None:
+    """Live sensor readings (SNS-03/04/07): sensor list hourly, readings each round,
+    night offsets and clean-up once a day. Errors are logged and retried next round."""
+    sites_at = None
+    while True:
+        now = datetime.now(SEOUL_TZ)
+        try:
+            if sites_at is None or now - sites_at >= SITE_REFRESH:
+                sites = await asyncio.to_thread(sensor_api.fetch_sites)
+                sensor_live.register_sites(store, sites)
+                sites_at = now
+            added = await asyncio.to_thread(sensor_live.collect_once, store, key, now)
+            logger.info("sensors: +%d readings", added)
+            today = now.date()
+            if sensor_live.due_for_offsets(store, today, now, settings.sensor_offset_hour):
+                saved = await asyncio.to_thread(sensor_live.compute_offsets, store, weather, today, now)
+                removed = await asyncio.to_thread(store.purge, now - retention)
+                logger.info("sensors: %d offsets for %s, %d old readings removed", saved, today, removed)
+        except Exception:  # keep serving what is stored; retry next round
+            logger.exception("sensors: refresh failed")
+        await asyncio.sleep(settings.sensor_refresh_seconds)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.buildings = BuildingRepository(
@@ -76,11 +103,22 @@ async def lifespan(app: FastAPI):
     app.state.weather = WeatherStore(
         settings.weather_data_path, settings.campus_latitude, settings.campus_longitude
     )
-    refresher = None
+    tasks = []
     if settings.kma_apihub_key:
-        refresher = asyncio.create_task(
-            keep_weather_current(app.state.weather, settings.kma_apihub_key)
-        )
+        tasks.append(asyncio.create_task(keep_weather_current(app.state.weather, settings.kma_apihub_key)))
+    # Live sensor readings: in PostGIS when there is a database, else in memory
+    # (and then only the last backfill window is kept).
+    if settings.database_url:
+        app.state.sensor_store = PostgresSensorStore(settings.database_url)
+        retention = sensor_live.RETENTION
+    else:
+        app.state.sensor_store = MemorySensorStore()
+        retention = sensor_live.BACKFILL + timedelta(days=1)
+    sensor_live.seed_sites(app.state.sensor_store, app.state.sensors)
+    if settings.sensor_api_key:
+        tasks.append(asyncio.create_task(
+            keep_sensors_current(app.state.sensor_store, settings.sensor_api_key, app.state.weather, retention)
+        ))
     # Builds the surface model (terrain, buildings, crowns) and the sky view
     # factor once; per request only the sun rays and radiation are computed.
     ground, canopies = load_land_cover(settings.landcover_data_path)
@@ -103,10 +141,10 @@ async def lifespan(app: FastAPI):
     # rather than on the first user's request.
     utci(np.array([25.0]), np.array([25.0]), 1.0, np.array([50.0]))
     yield
-    if refresher is not None:
-        refresher.cancel()
+    for task in tasks:
+        task.cancel()
         with suppress(asyncio.CancelledError):
-            await refresher
+            await task
 
 
 app = FastAPI(
