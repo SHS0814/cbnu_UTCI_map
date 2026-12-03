@@ -3,16 +3,25 @@ package kr.ac.cbnu.campusshade
 import android.content.Context
 import android.content.SharedPreferences
 
-/** What the user chose on screen, kept across app restarts (SharedPreferences "settings"). */
+/**
+ * What the user chose in the settings menu and on screen, kept across app
+ * restarts (SharedPreferences "settings"). Defaults are the first-run screen.
+ */
 class AppSettings(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    var is3d: Boolean by flag("view_3d", true)
+    var satellite: Boolean by flag("base_satellite", true)
+    /** Felt temperature heatmap; false shows shadows instead. */
+    var heatmap: Boolean by flag("layer_heatmap", true)
+    var wind: Boolean by flag("wind_arrows", false)
+    var sensors: Boolean by flag("sensor_sites", true)
     /** The bottom info bar (legend, status, attribution) folded down to its handle. */
-    var bottomBarCollapsed: Boolean
-        get() = prefs.getBoolean(KEY_BOTTOM_BAR_COLLAPSED, false)
-        set(value) = prefs.edit().putBoolean(KEY_BOTTOM_BAR_COLLAPSED, value).apply()
+    var bottomBarCollapsed: Boolean by flag("bottom_bar_collapsed", false)
 
-    private companion object {
-        const val KEY_BOTTOM_BAR_COLLAPSED = "bottom_bar_collapsed"
+    private fun flag(key: String, default: Boolean) = object : kotlin.properties.ReadWriteProperty<Any?, Boolean> {
+        override fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>) = prefs.getBoolean(key, default)
+        override fun setValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>, value: Boolean) =
+            prefs.edit().putBoolean(key, value).apply()
     }
 }

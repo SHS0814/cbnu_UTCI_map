@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 지도가 화면 전체(상태바·내비게이션바 아래까지)를 채우고, 컨트롤은 그 위에 떠 있다.
-     overlay에만 시스템 바 인셋만큼 안쪽 여백을 준다 (MainActivity). -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     overlay에만 시스템 바 인셋만큼 안쪽 여백을 준다 (MainActivity).
+     왼쪽 위 ≡ 버튼은 왼쪽에서 열리는 설정 메뉴(drawer_settings, SettingsDrawer)를 연다. -->
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/root"
+    android:id="@+id/drawer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<FrameLayout
+    android:id="@+id/mapScreen"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:focusable="true"
@@ -25,24 +31,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- 검색창 오른쪽 아래: 지도 설정 -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/mapSettingsButton"
-            style="@style/CampusShade.RoundButton"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="76dp"
-            android:layout_marginEnd="16dp"
-            android:contentDescription="@string/map_settings">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_layers" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 맨 위: 검색창과 검색 결과. 지도 설정 버튼보다 위에 그려지게 elevation을 준다. -->
+        <!-- 맨 위: 설정 메뉴(≡) 버튼, 검색창과 검색 결과. 다른 컨트롤보다 위에 그려지게 elevation을 준다. -->
         <LinearLayout
             android:id="@+id/searchContainer"
             android:layout_width="match_parent"
@@ -52,11 +41,35 @@
             android:elevation="8dp"
             android:orientation="vertical">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/menuButton"
+                style="@style/CampusShade.RoundButton"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:contentDescription="@string/settings_open"
+                app:cardCornerRadius="26dp">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_menu" />
+            </com.google.android.material.card.MaterialCardView>
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/searchCard"
                 style="@style/CampusShade.Card"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="52dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
                 app:cardCornerRadius="26dp">
 
                 <LinearLayout
@@ -100,11 +113,13 @@
                         android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/searchResultsCard"
                 style="@style/CampusShade.Card"
                 android:layout_width="match_parent"
+                android:layout_marginStart="60dp"
                 android:layout_marginTop="8dp"
                 android:visibility="gone">
 
@@ -566,3 +581,11 @@
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>
+
+    <include
+        android:id="@+id/settingsDrawer"
+        layout="@layout/drawer_settings"
+        android:layout_width="320dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start" />
+</androidx.drawerlayout.widget.DrawerLayout>

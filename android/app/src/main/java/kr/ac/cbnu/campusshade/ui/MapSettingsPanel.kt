@@ -3,25 +3,21 @@ package kr.ac.cbnu.campusshade.ui
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.databinding.ItemMapOptionBinding
 import kr.ac.cbnu.campusshade.databinding.SheetMapSettingsBinding
 
 /**
- * The map settings bottom sheet: 3D/2D, satellite/plain base map,
+ * The map settings in the settings drawer: 3D/2D, satellite/plain base map,
  * heatmap/shadows, wind arrows and sensor sites, each a pair of picture cards.
  * Each choice is reported as the value the user picked; showing a value
  * changes the cards only.
  */
-class MapSettingsSheet(activity: AppCompatActivity) {
-    private val sheet = SheetMapSettingsBinding.inflate(activity.layoutInflater)
-    private val dialog = BottomSheetDialog(activity).apply { setContentView(sheet.root) }
+class MapSettingsPanel(sheet: SheetMapSettingsBinding) {
 
     var on3dPicked: (Boolean) -> Unit = {}
     var onSatellitePicked: (Boolean) -> Unit = {}
@@ -55,10 +51,6 @@ class MapSettingsSheet(activity: AppCompatActivity) {
         Option(sheet.sensorsOn, R.drawable.preview_sensors_on, R.string.sensors_on),
         Option(sheet.sensorsOff, R.drawable.preview_sensors_off, R.string.sensors_off),
     ) { onSensorsPicked(it) }
-
-    fun show() = dialog.show()
-
-    fun dismiss() = dialog.dismiss()
 
     fun show3d(is3d: Boolean) = view.show(is3d)
 

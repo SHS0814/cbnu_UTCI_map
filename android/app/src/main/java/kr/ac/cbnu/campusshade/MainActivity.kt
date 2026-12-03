@@ -24,10 +24,11 @@ import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
 import kr.ac.cbnu.campusshade.ui.FeltHere
 import kr.ac.cbnu.campusshade.ui.Legend
-import kr.ac.cbnu.campusshade.ui.MapSettingsSheet
+import kr.ac.cbnu.campusshade.ui.MapSettingsPanel
 import kr.ac.cbnu.campusshade.ui.RouteCard
 import kr.ac.cbnu.campusshade.ui.SearchPanel
 import kr.ac.cbnu.campusshade.ui.SensorSheet
+import kr.ac.cbnu.campusshade.ui.SettingsDrawer
 import kr.ac.cbnu.campusshade.ui.TimeSheet
 import kr.ac.cbnu.campusshade.ui.WeatherCard
 import okhttp3.Call
@@ -59,9 +60,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var api: ApiClient
     private lateinit var settings: AppSettings
-    // 시각 선택과 지도 설정은 바텀시트에 담는다. 한 번 만들어 두고 다시 연다.
+    // 시각 선택은 바텀시트, 지도 설정은 왼쪽 설정 메뉴에 담는다. 한 번 만들어 두고 다시 연다.
     private lateinit var timeSheet: TimeSheet
-    private lateinit var mapSettings: MapSettingsSheet
+    private lateinit var settingsDrawer: SettingsDrawer
+    private lateinit var mapSettings: MapSettingsPanel
     private lateinit var search: SearchPanel
     private lateinit var routeCard: RouteCard
     private lateinit var weatherCard: WeatherCard
@@ -77,6 +79,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedMinutes = 14 * 60
     // 시각 카드의 "현재 시각"/"선택 시각": 날짜나 시각을 직접 고르면 false
     private var followingNow = true
+    // 지도 설정: 아래 기본값은 첫 실행용이고, onCreate에서 AppSettings에 남은 값으로 바꾼다.
     private var is3d = true
     private var showHeatmap = true
     private var showSatellite = true
@@ -142,9 +145,16 @@ class MainActivity : AppCompatActivity() {
         binding.mapView.onCreate(savedInstanceState)
 
         settings = AppSettings(this)
+        // 지난번에 고른 지도 설정으로 시작한다.
+        is3d = settings.is3d
+        showSatellite = settings.satellite
+        showHeatmap = settings.heatmap
+        showWind = settings.wind
+        showSensors = settings.sensors
         api = ApiClient(this) { binding.statusText.text = it }
         timeSheet = TimeSheet(this, binding)
-        mapSettings = MapSettingsSheet(this)
+        settingsDrawer = SettingsDrawer(this, binding)
+        mapSettings = settingsDrawer.mapSettings
         sensorSheet = SensorSheet(this)
         search = SearchPanel(this, binding)
         routeCard = RouteCard(binding)
@@ -162,7 +172,7 @@ class MainActivity : AppCompatActivity() {
             mapLibreMap.cameraPosition = CameraPosition.Builder()
                 .target(CAMPUS_CENTER)
                 .zoom(16.2)
-                .tilt(MapStyle.TILT_3D)
+                .tilt(if (is3d) MapStyle.TILT_3D else 0.0)
                 .build()
             // 나침반은 직접 그린 버튼을 쓰고, 저작권 표시는 아래 카드에 모아 둔다.
             mapLibreMap.uiSettings.isCompassEnabled = false
@@ -204,12 +214,17 @@ class MainActivity : AppCompatActivity() {
         }
         timeSheet.onPickDate = { pickDate() }
 
-        binding.mapSettingsButton.setOnClickListener { mapSettings.show() }
         mapSettings.on3dPicked = { if (it != is3d) toggleViewMode() }
         mapSettings.onSatellitePicked = { if (it != showSatellite) toggleBaseMap() }
         mapSettings.onHeatmapPicked = { if (it != showHeatmap) toggleLayerMode() }
         mapSettings.onWindPicked = { if (it != showWind) toggleWind() }
-        mapSettings.onSensorsPicked = { if (it != showSensors) { showSensors = !showSensors; updateSensors() } }
+        mapSettings.onSensorsPicked = {
+            if (it != showSensors) {
+                showSensors = !showSensors
+                settings.sensors = showSensors
+                updateSensors()
+            }
+        }
 
         binding.compassButton.setOnClickListener {
             map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 400)
@@ -217,6 +232,7 @@ class MainActivity : AppCompatActivity() {
         binding.myLocationButton.setOnClickListener { onMyLocationClicked() }
         routeCard.onClear = { clearRoute() }
         binding.infoToggle.setOnClickListener { setBottomBarCollapsed(!settings.bottomBarCollapsed) }
+        settingsDrawer.onBottomBarCollapsedPicked = { if (it != settings.bottomBarCollapsed) setBottomBarCollapsed(it) }
         showBottomBarCollapsed(settings.bottomBarCollapsed)
         updateViewModeButton()
         updateLayerMode()
@@ -237,10 +253,12 @@ class MainActivity : AppCompatActivity() {
         binding.infoToggleLabel.visibility = if (collapsed) View.VISIBLE else View.GONE
         binding.infoToggleChevron.rotation = if (collapsed) 180f else 0f
         binding.infoToggle.contentDescription = getString(if (collapsed) R.string.info_expand else R.string.info_collapse)
+        settingsDrawer.showBottomBarCollapsed(collapsed)
     }
 
     private fun toggleViewMode() {
         is3d = !is3d
+        settings.is3d = is3d
         val tilt = if (is3d) MapStyle.TILT_3D else 0.0
         map?.animateCamera(CameraUpdateFactory.tiltTo(tilt), 600)
         updateViewModeButton()
@@ -252,6 +270,7 @@ class MainActivity : AppCompatActivity() {
     // instead of being drawn on top of it.
     private fun toggleLayerMode() {
         showHeatmap = !showHeatmap
+        settings.heatmap = showHeatmap
         updateLayerMode()
         requestForSelectedTime()
     }
@@ -267,6 +286,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleBaseMap() {
         showSatellite = !showSatellite
+        settings.satellite = showSatellite
         updateBaseMap()
     }
 
@@ -281,6 +301,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleWind() {
         showWind = !showWind
+        settings.wind = showWind
         updateWindButton()
         if (showWind) {
             requestWind()
@@ -807,7 +828,6 @@ class MainActivity : AppCompatActivity() {
         windCall?.cancel()
         feltCall?.cancel()
         timeSheet.dismiss()
-        mapSettings.dismiss()
         sensorSheet.dismiss()
         handler.removeCallbacksAndMessages(null)
         binding.mapView.onDestroy()
