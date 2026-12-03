@@ -23,6 +23,7 @@ import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
 import kr.ac.cbnu.campusshade.ui.FeltHere
+import kr.ac.cbnu.campusshade.ui.ImmersiveUi
 import kr.ac.cbnu.campusshade.ui.Legend
 import kr.ac.cbnu.campusshade.ui.MapSettingsPanel
 import kr.ac.cbnu.campusshade.ui.RouteCard
@@ -69,6 +70,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var weatherCard: WeatherCard
     private lateinit var legend: Legend
     private lateinit var feltHere: FeltHere
+    // 몰입 모드: 빈 지도를 탭하면 지도 위 UI를 모두 치운다. 앱을 켤 때마다 보임으로 시작한다.
+    private lateinit var immersive: ImmersiveUi
     private val handler = Handler(Looper.getMainLooper())
     private var map: MapLibreMap? = null
     private var mapStyle: Style? = null
@@ -161,6 +164,7 @@ class MainActivity : AppCompatActivity() {
         weatherCard = WeatherCard(this, binding)
         legend = Legend(binding.legend)
         feltHere = FeltHere(this, binding)
+        immersive = ImmersiveUi(this, binding)
 
         setToCurrentTime(requestImmediately = false)
         configureControls()
@@ -178,7 +182,8 @@ class MainActivity : AppCompatActivity() {
             mapLibreMap.uiSettings.isCompassEnabled = false
             mapLibreMap.uiSettings.isLogoEnabled = false
             mapLibreMap.uiSettings.isAttributionEnabled = false
-            mapLibreMap.addOnMapLongClickListener { point -> search.hideResults(); pickRoutePoint(point); true }
+            // 숨김 중에 길게 눌러 고르면 경로 안내가 보이도록 UI를 다시 꺼낸다.
+            mapLibreMap.addOnMapLongClickListener { point -> immersive.show(); search.hideResults(); pickRoutePoint(point); true }
             mapLibreMap.addOnMapClickListener { point -> onMapTapped(point) }
             configurePinDragging(mapLibreMap)
             mapLibreMap.addOnCameraMoveListener { updateCompass() }
@@ -384,17 +389,32 @@ class MainActivity : AppCompatActivity() {
 
     // ---- 지도 누르기: 센서 → 건물 ----
 
+    // 지도 한 번 탭 (끌기·확대·두 번 탭은 오지 않는다). 무엇을 할지는 Immersive.onMapTap이 정한다:
+    // 열린 검색 결과·선택 카드는 먼저 닫고, 센서·건물은 원래 동작, 빈 지도만 몰입 모드를 켜고 끈다.
     private fun onMapTapped(point: LatLng): Boolean {
-        // 검색 결과가 열려 있으면 첫 탭은 닫기만 한다.
-        if (search.isShowingResults) {
-            search.hideResults()
-            return true
-        }
         val map = map ?: return false
         val screen = map.projection.toScreenLocation(point)
-        sensorAt(screen)?.let { sensorSheet.show(it); return true }
-        buildingAt(screen)?.let { search.select(it, moveCamera = false); return true }
-        return false
+        val sensor = sensorAt(screen)
+        val building = if (sensor == null) buildingAt(screen) else null
+        val target = when {
+            sensor != null -> TapTarget.SENSOR
+            building != null -> TapTarget.BUILDING
+            else -> TapTarget.EMPTY
+        }
+        val selectionOpen = binding.selectionCard.visibility == View.VISIBLE
+        when (Immersive.onMapTap(immersive.isHidden, search.isShowingResults, selectionOpen, target)) {
+            MapTapAction.CLOSE_SEARCH_RESULTS -> search.hideResults()
+            MapTapAction.CLOSE_SELECTION -> search.hideSelection()
+            MapTapAction.OPEN_SENSOR -> sensorSheet.show(sensor ?: return true)
+            MapTapAction.SELECT_BUILDING -> search.select(building ?: return true, moveCamera = false)
+            MapTapAction.SELECT_BUILDING_AND_SHOW_UI -> {
+                search.select(building ?: return true, moveCamera = false)
+                immersive.show()
+            }
+            MapTapAction.HIDE_UI -> immersive.hide()
+            MapTapAction.SHOW_UI -> immersive.show()
+        }
+        return true
     }
 
     // 센서 점은 작아서 손가락 크기만큼 넓게 찾는다.

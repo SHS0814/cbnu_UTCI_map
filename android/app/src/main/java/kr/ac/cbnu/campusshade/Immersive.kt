@@ -1,0 +1,68 @@
+package kr.ac.cbnu.campusshade
+
+/** What a single tap on the map landed on. */
+enum class TapTarget { SENSOR, BUILDING, EMPTY }
+
+/** What a single tap on the map does. */
+enum class MapTapAction {
+    CLOSE_SEARCH_RESULTS,
+    CLOSE_SELECTION,
+    OPEN_SENSOR,
+    SELECT_BUILDING,
+    /** The selection card lives in the hidden UI, so selecting brings the UI back. */
+    SELECT_BUILDING_AND_SHOW_UI,
+    HIDE_UI,
+    SHOW_UI,
+}
+
+/** The screen edge a floating control slides out through in immersive mode. */
+enum class Edge { TOP, BOTTOM, LEFT, RIGHT }
+
+/**
+ * Immersive mode: a tap on empty map hides everything floating over the map,
+ * another brings it back. Pure Kotlin so it can be unit tested. Drags,
+ * pinches and double-tap zoom never reach here (MapLibre reports only
+ * confirmed single taps), and a touch on a route pin is taken by PinDragger.
+ */
+object Immersive {
+    /**
+     * A single tap on the map. While the UI shows, an open panel closes first
+     * and a tap on a map element keeps its own action; only a tap on empty map
+     * with nothing open hides the UI. While hidden, nothing is open on screen,
+     * so empty map brings the UI back and elements keep their actions.
+     */
+    fun onMapTap(uiHidden: Boolean, searchResultsOpen: Boolean, selectionOpen: Boolean, target: TapTarget): MapTapAction {
+        if (uiHidden) {
+            return when (target) {
+                TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
+                TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING_AND_SHOW_UI
+                TapTarget.EMPTY -> MapTapAction.SHOW_UI
+            }
+        }
+        if (searchResultsOpen) return MapTapAction.CLOSE_SEARCH_RESULTS
+        return when (target) {
+            TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
+            TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING
+            TapTarget.EMPTY -> if (selectionOpen) MapTapAction.CLOSE_SELECTION else MapTapAction.HIDE_UI
+        }
+    }
+
+    /** Back while the UI is hidden only brings it back. */
+    fun handlesBack(uiHidden: Boolean): Boolean = uiHidden
+
+    /**
+     * How far a view at [left], [top], [right], [bottom] (screen pixels) must
+     * move, as (dx, dy), to leave a [screenWidth] × [screenHeight] screen through
+     * [edge] with [margin] to spare.
+     */
+    fun offscreenOffset(
+        edge: Edge,
+        left: Int, top: Int, right: Int, bottom: Int,
+        screenWidth: Int, screenHeight: Int, margin: Int,
+    ): Pair<Float, Float> = when (edge) {
+        Edge.TOP -> 0f to -(bottom + margin).toFloat()
+        Edge.BOTTOM -> 0f to (screenHeight - top + margin).toFloat()
+        Edge.LEFT -> -(right + margin).toFloat() to 0f
+        Edge.RIGHT -> (screenWidth - left + margin).toFloat() to 0f
+    }
+}

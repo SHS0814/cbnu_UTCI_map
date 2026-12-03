@@ -184,6 +184,7 @@
                 android:layout_marginBottom="12dp">
 
                 <LinearLayout
+                    android:id="@+id/leftControls"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom|start"
@@ -272,6 +273,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/rightControls"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom|end"
@@ -579,6 +581,26 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
+
+        <!-- 몰입 모드(지도만 보기)에서도 남기는 아주 작은 저작권 표시. 평소에는 아래 정보 바에 있다. -->
+        <TextView
+            android:id="@+id/immersiveAttribution"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginBottom="2dp"
+            android:alpha="0"
+            android:background="@color/card_translucent"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="1dp"
+            android:text="@string/attribution"
+            android:textColor="@color/text_secondary"
+            android:textSize="8sp"
+            android:visibility="gone" />
     </FrameLayout>
 </FrameLayout>
 
