@@ -56,10 +56,8 @@ class PinDragger(
                 val role = dragRole ?: return false
                 if (!dragMoved && hypot(event.x - dragDown.x, event.y - dragDown.y) < touchSlop) return true
                 dragMoved = true
-                // 끄는 동안 핀 끝은 손가락 바로 위에 둔다 (손가락에 가리지 않게).
-                val (tipX, tipY) = RouteStyle.dragTip(event.x, event.y, density)
-                dragOffset = PointF(tipX - event.x, tipY - event.y)
-                val point = map.projection.fromScreenLocation(PointF(tipX, tipY))
+                // 누를 때 잡은 핀 끝과 손가락의 거리를 그대로 두고 따라간다 (튀지 않게).
+                val point = map.projection.fromScreenLocation(PointF(event.x + dragOffset.x, event.y + dragOffset.y))
                 val place = (dragOriginal ?: return true).copy(point = point)
                 pins.move(role, place)
                 return true

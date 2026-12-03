@@ -44,8 +44,6 @@ object RouteStyle {
     const val PIN_HEAD_RADIUS_DP = 12f
     /** Extra reach around the head and the stem for a finger. */
     const val PIN_TOUCH_SLOP_DP = 12f
-    /** While dragged the tip sits this far above the finger, so the finger never hides it. */
-    const val PIN_DRAG_LIFT_DP = 56f
 
     /**
      * How far a touch at ([x], [y]) is from the pin whose tip is at
@@ -61,7 +59,4 @@ object RouteStyle {
         val onStem = y in headY..(tipY + slop) && kotlin.math.abs(x - tipX) <= PIN_WIDTH_DP / 2 * density
         return if (onHead || onStem) toHead else null
     }
-
-    /** Where the pin's tip goes while a finger at ([x], [y]) drags it: straight above. */
-    fun dragTip(x: Float, y: Float, density: Float): Pair<Float, Float> = x to y - PIN_DRAG_LIFT_DP * density
 }

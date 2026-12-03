@@ -61,11 +61,13 @@ class RouteStyleTest {
         assertTrue(a < b)
     }
 
-    @Test fun draggedTipSitsAboveTheFinger() {
-        val (x, y) = RouteStyle.dragTip(300f, 900f, 2f)
-        assertEquals(300f, x, 0f)
-        assertEquals(900f - RouteStyle.PIN_DRAG_LIFT_DP * 2f, y, 1e-3f)
-        // Higher than the whole pin, so the finger covers none of it.
-        assertTrue(RouteStyle.PIN_DRAG_LIFT_DP > RouteStyle.PIN_HEIGHT_DP)
+    @Test fun grabbingTheHeadKeepsTheTipBelowTheFinger() {
+        // The drag keeps the offset from the touch to the tip, so a finger on the
+        // head leaves the tip where it was relative to it: below, not under, the finger.
+        val d = 2f
+        val tipY = 800f
+        val headY = tipY - RouteStyle.PIN_HEAD_ABOVE_TIP_DP * d
+        assertNotNull(RouteStyle.pinTouchDistance(500f, tipY, 500f, headY, d))
+        assertTrue(tipY - headY > RouteStyle.PIN_HEAD_RADIUS_DP * d)
     }
 }
