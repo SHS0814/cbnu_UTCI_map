@@ -96,12 +96,15 @@
     <string name="weather_overcast">흐림</string>
     <string name="weather_observed">%1$s 관측</string>
     <string name="weather_detail_title">현재 날씨</string>
-    <string name="weather_detail_station">%1$s · %2$s 관측</string>
-    <string name="weather_detail_temp">기온 %1$.1f°C</string>
-    <string name="weather_detail_humidity">습도 %1$.0f%%</string>
-    <string name="weather_detail_wind">바람 %1$.1f m/s</string>
-    <string name="weather_detail_cloud">운량 %1$d/10</string>
-    <string name="weather_close">닫기</string>
+    <string name="weather_detail_humidity_label">습도</string>
+    <string name="weather_detail_wind_label">바람</string>
+    <string name="weather_detail_cloud_label">운량</string>
+    <string name="weather_detail_map_selected">지도는 선택 시각 기준이에요</string>
+    <string name="weather_detail_basis">지도의 체감온도·그늘은 이 관측값으로 추정한 값이에요</string>
+    <string name="weather_detail_banner_description">기온 %1$s, %2$s</string>
+    <string name="weather_detail_humidity_description">습도 %1$s</string>
+    <string name="weather_detail_wind_description">바람 %1$s, %2$s</string>
+    <string name="weather_detail_cloud_description">운량 10분의 %1$s</string>
 
     <!-- 왼쪽 설정 메뉴 -->
     <string name="settings_open">설정 메뉴 열기</string>

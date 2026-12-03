@@ -1,0 +1,5 @@
+<!-- 가로로 늘어선 카드 사이 8dp 빈칸 (LinearLayout divider) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <size android:width="8dp" android:height="8dp" />
+    <solid android:color="@android:color/transparent" />
+</shape>

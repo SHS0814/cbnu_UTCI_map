@@ -170,7 +170,7 @@ class MainActivity : AppCompatActivity() {
         sensorSheet = SensorSheet(this)
         search = SearchPanel(this, binding)
         routeCard = RouteCard(binding)
-        weatherCard = WeatherCard(this, binding)
+        weatherCard = WeatherCard(this, binding) { isNow() }
         legend = Legend(binding.legend)
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
@@ -878,6 +878,7 @@ class MainActivity : AppCompatActivity() {
         feltCall?.cancel()
         timeSheet.dismiss()
         sensorSheet.dismiss()
+        weatherCard.dismiss()
         BleCollector.get(this).removeListener(bleListener)
         handler.removeCallbacksAndMessages(null)
         binding.mapView.onDestroy()
