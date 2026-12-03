@@ -192,7 +192,7 @@ class SkyDomeView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         // 반원이 폭을 다 쓰되 너무 커지지 않게
-        val height = min(width / 2f + 8 * density, 190 * density).toInt()
+        val height = min(width / 2f + 8 * density, 170 * density).toInt()
         setMeasuredDimension(width, resolveSize(height, heightMeasureSpec))
     }
 

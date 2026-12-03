@@ -13,11 +13,12 @@ import kr.ac.cbnu.campusshade.databinding.SheetTimeBinding
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * The time card at the bottom right and the bottom sheet it opens: the
  * campus sky at the chosen moment, a 0–24 h slider coloured by that day's sky,
- * the date and "현재 시각". The sheet is made once and reopened.
+ * the date (tap to change it) and "현재 시각". The sheet is made once and reopened.
  */
 class TimeSheet(private val activity: AppCompatActivity, private val binding: ActivityMainBinding) {
     private val sheet = SheetTimeBinding.inflate(activity.layoutInflater)
@@ -60,7 +61,7 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
             override fun onStopTrackingTouch(seekBar: SeekBar?) { tracking = false }
         })
         sheet.nowButton.setOnClickListener { onNow() }
-        sheet.dateButton.setOnClickListener { onPickDate() }
+        sheet.dateText.setOnClickListener { onPickDate() }
         binding.timeCard.setOnClickListener { dialog.show() }
     }
 
@@ -104,7 +105,7 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
 
     // 오른쪽 아래 시각 카드: "현재 시각"/"선택 시각", 시:분, 오늘이 아니면 날짜도
     fun showCard(followingNow: Boolean, minutes: Int, date: LocalDate, today: LocalDate) {
-        binding.timeCardLabel.setText(if (followingNow) R.string.time_now else R.string.time_selected)
+        binding.timeCardLabel.setText(TimeCardLabel.label(followingNow))
         binding.timeCardTime.text = activity.getString(R.string.clock_time, minutes / 60, minutes % 60)
         binding.timeCardDate.visibility = if (date == today) View.GONE else View.VISIBLE
         binding.timeCardDate.text = date.format(MONTH_DAY)
@@ -114,15 +115,18 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
         showSky(date)
     }
 
+    /**
+     * The date above the big time. [observedAt] still arrives here but the observation
+     * note now lives in the current-weather sheet, so it is not shown.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun showDataDate(date: LocalDate, today: LocalDate, observedAt: LocalDateTime?) {
         showSky(date)
-        val text = date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-        sheet.dateButton.text = if (date == today) activity.getString(R.string.date_today, text) else text
-        sheet.dataDateText.text = if (observedAt == null) {
-            activity.getString(R.string.data_date, text)
-        } else {
-            activity.getString(R.string.data_date_observed, text, observedAt.format(HOUR_MINUTE))
-        }
+        val text = date.format(DATE_LABEL)
+        sheet.dateText.text = activity.getString(
+            if (date == today) R.string.date_label_today else R.string.date_label,
+            text,
+        )
     }
 
     fun dismiss() = dialog.dismiss()
@@ -130,5 +134,22 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
     private companion object {
         val HOUR_MINUTE: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         val MONTH_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd")
+        val DATE_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN)
     }
+}
+
+/**
+ * The time card's "현재 시각" / "선택 시각": it follows now after start-up and the
+ * "현재 시각" button, and stops as soon as the user moves the slider or picks a date.
+ */
+object TimeCardLabel {
+    enum class Change { NOW, SLIDER_BY_USER, SLIDER_BY_CODE, DATE_PICKED }
+
+    fun followsNow(following: Boolean, change: Change): Boolean = when (change) {
+        Change.NOW -> true
+        Change.SLIDER_BY_USER, Change.DATE_PICKED -> false
+        Change.SLIDER_BY_CODE -> following
+    }
+
+    fun label(following: Boolean): Int = if (following) R.string.time_now else R.string.time_selected
 }

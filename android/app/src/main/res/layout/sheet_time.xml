@@ -4,69 +4,57 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
-    android:paddingTop="16dp"
-    android:paddingBottom="20dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            style="@style/CampusShade.SheetTitle"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:text="@string/time_sheet_title" />
-
-        <Button
-            android:id="@+id/dateButton"
-            style="?attr/materialButtonOutlinedStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/pick_date"
-            android:textSize="15sp" />
-    </LinearLayout>
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp">
 
     <!-- 고른 시각의 캠퍼스 하늘: 반원 돔, 해 경로, 해·달 -->
     <kr.ac.cbnu.campusshade.ui.SkyDomeView
         android:id="@+id/skyDome"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" />
+        android:layout_height="wrap_content" />
 
     <TextView
         android:id="@+id/sunTimes"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:gravity="center"
         android:textColor="@color/text_secondary"
         android:textSize="12sp" />
+
+    <!-- 누르면 날짜 선택 창 -->
+    <TextView
+        android:id="@+id/dateText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="6dp"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:contentDescription="@string/change_date"
+        android:focusable="true"
+        android:minHeight="32dp"
+        android:gravity="center"
+        android:paddingHorizontal="10dp"
+        android:textColor="@color/brand"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/selectedTime"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
         android:fontFamily="sans-serif-light"
         android:gravity="center"
+        android:includeFontPadding="false"
         android:textColor="@color/text_primary"
-        android:textSize="44sp" />
-
-    <TextView
-        android:id="@+id/dataDateText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
+        android:textSize="40sp" />
 
     <SeekBar
         android:id="@+id/timeSlider"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="8dp"
         android:contentDescription="@string/time_slider"
         android:max="1439"
         android:minHeight="8dp"
@@ -87,6 +75,6 @@
         android:id="@+id/nowButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:text="@string/now" />
 </LinearLayout>
