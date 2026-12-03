@@ -52,13 +52,21 @@ async def keep_weather_current(store: WeatherStore, key: str) -> None:
     while True:
         now = datetime.now(SEOUL_TZ).replace(minute=0, second=0, microsecond=0)
         start = store.latest - REVISION_WINDOW
-        if start <= now:
+        added = 0
+        # A week at a time, adding each as it comes: after a long gap (a new
+        # server, or one that was down) a stalled week then costs only itself,
+        # and the next round goes on from the last hour stored.
+        while start <= now:
+            end = min(now, start + kma_hub.MAX_SPAN)
             try:
-                rows = await asyncio.to_thread(kma_hub.fetch_hours, key, start, now)
-                added = store.extend(rows)
-                logger.info("weather: +%d hours from API허브, latest %s", added, store.latest)
+                rows = await asyncio.to_thread(kma_hub.fetch_hours, key, start, end)
             except Exception:  # keep serving the last known weather; retry next round
-                logger.exception("weather: API허브 refresh failed")
+                logger.exception("weather: API허브 refresh failed for %s..%s", start, end)
+                break
+            added += store.extend(rows)
+            start = end + timedelta(hours=1)
+        if added:
+            logger.info("weather: +%d hours from API허브, latest %s", added, store.latest)
         await asyncio.sleep(settings.weather_refresh_seconds)
 
 
