@@ -109,7 +109,6 @@
     <string name="settings_bottom_bar_collapsed">아래 정보 바 접기</string>
     <string name="settings_sensors">센서 수집</string>
     <string name="settings_ble_collect">폰으로 센서 수집 (BLE)</string>
-    <string name="settings_ble_collect_pending">준비 중이에요.</string>
 
     <!-- 아래 정보 바 접기 -->
     <string name="info_collapsed_label">ⓘ 지도 정보·출처</string>

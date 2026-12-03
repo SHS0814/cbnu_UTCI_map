@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 왼쪽에서 열리는 설정 메뉴: 지도 설정 그림 카드, 아래 정보 바 접기, (준비 중) 폰으로 센서 수집.
+<!-- 왼쪽에서 열리는 설정 메뉴: 지도 설정 그림 카드, 아래 정보 바 접기, 폰으로 센서 수집(BLE).
      시스템 바 인셋만큼의 위아래 여백은 SettingsDrawer가 준다. 값은 모두 AppSettings에 남는다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -90,18 +90,16 @@
                 android:paddingHorizontal="20dp"
                 android:text="@string/settings_sensors" />
 
-            <!-- 폰으로 센서 수집(BLE): 자리만. 기능은 다른 작업에서 붙인다 (지금은 끈 채로 비활성). -->
+            <!-- 폰으로 센서 수집(BLE): BleCollectToggle로 켜고 끄며, 아래 줄은 BleCollector 상태(BleStatusText). -->
             <com.google.android.material.switchmaterial.SwitchMaterial
                 android:id="@+id/bleCollectSwitch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:checked="false"
-                android:enabled="false"
                 android:minHeight="48dp"
                 android:paddingHorizontal="20dp"
                 android:text="@string/settings_ble_collect"
-                android:textColor="@color/text_hint"
+                android:textColor="@color/text_primary"
                 android:textSize="15sp" />
 
             <TextView
@@ -110,8 +108,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="20dp"
                 android:paddingBottom="20dp"
-                android:text="@string/settings_ble_collect_pending"
-                android:textColor="@color/text_hint"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

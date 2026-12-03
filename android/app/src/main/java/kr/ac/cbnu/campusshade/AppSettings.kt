@@ -18,6 +18,8 @@ class AppSettings(context: Context) {
     var sensors: Boolean by flag("sensor_sites", true)
     /** The bottom info bar (legend, status, attribution) folded down to its handle. */
     var bottomBarCollapsed: Boolean by flag("bottom_bar_collapsed", false)
+    /** Phone BLE collection was on; BleCollector itself forgets it when the app stops. */
+    var bleCollect: Boolean by flag("ble_collect", false)
 
     private fun flag(key: String, default: Boolean) = object : kotlin.properties.ReadWriteProperty<Any?, Boolean> {
         override fun getValue(thisRef: Any?, property: kotlin.reflect.KProperty<*>) = prefs.getBoolean(key, default)

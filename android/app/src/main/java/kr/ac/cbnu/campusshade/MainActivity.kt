@@ -19,6 +19,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import kr.ac.cbnu.campusshade.ble.BleCollectToggle
+import kr.ac.cbnu.campusshade.ble.BleCollector
+import kr.ac.cbnu.campusshade.ble.BlePermissions
+import kr.ac.cbnu.campusshade.ble.BleStatus
+import kr.ac.cbnu.campusshade.ble.BleStatusText
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
@@ -72,6 +77,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var feltHere: FeltHere
     // 몰입 모드: 빈 지도를 탭하면 지도 위 UI를 모두 치운다. 앱을 켤 때마다 보임으로 시작한다.
     private lateinit var immersive: ImmersiveUi
+    // 폰으로 센서 수집(BLE): 권한 요청을 등록하므로 Activity 프로퍼티로 만든다. 스캔은 앱이 화면에 있을 때만 (BleCollector).
+    private val bleToggle = BleCollectToggle(this) { on -> onBleCollectResult(on) }
+    // 상태 줄만 바꾼다. 스위치는 bleToggle의 결과로만 움직인다 (권한 대화상자 중에 되돌아가지 않게).
+    private val bleListener: (BleStatus) -> Unit = { status -> settingsDrawer.showBleStatus(BleStatusText.describe(status)) }
     private val handler = Handler(Looper.getMainLooper())
     private var map: MapLibreMap? = null
     private var mapStyle: Style? = null
@@ -165,6 +174,7 @@ class MainActivity : AppCompatActivity() {
         legend = Legend(binding.legend)
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
+        configureBleCollect()
 
         setToCurrentTime(requestImmediately = false)
         configureControls()
@@ -244,6 +254,25 @@ class MainActivity : AppCompatActivity() {
         updateBaseMapButton()
         updateWindButton()
         updateSensors()
+    }
+
+    // 지난번에 켜 두었고 권한이 그대로면 다시 켠다 (블루투스가 꺼져 있으면 상태 줄이 알린다).
+    // 권한이 사라졌으면 끈 것으로 돌린다: 권한은 스위치를 켤 때만 묻는다.
+    private fun configureBleCollect() {
+        val collector = BleCollector.get(this)
+        if (settings.bleCollect) {
+            if (BlePermissions.missing(this).isEmpty()) collector.start() else settings.bleCollect = false
+        }
+        settingsDrawer.onBleCollectPicked = { on ->
+            if (on != bleToggle.isOn) if (on) bleToggle.turnOn() else bleToggle.turnOff()
+        }
+        settingsDrawer.showBleCollect(bleToggle.isOn)
+        collector.addListener(bleListener)
+    }
+
+    private fun onBleCollectResult(on: Boolean) {
+        settings.bleCollect = on
+        settingsDrawer.showBleCollect(on)
     }
 
     // 아래 정보 바: 접으면 범례·상태·출처를 숨기고 손잡이("ⓘ 지도 정보·출처")만 남긴다.
@@ -849,6 +878,7 @@ class MainActivity : AppCompatActivity() {
         feltCall?.cancel()
         timeSheet.dismiss()
         sensorSheet.dismiss()
+        BleCollector.get(this).removeListener(bleListener)
         handler.removeCallbacksAndMessages(null)
         binding.mapView.onDestroy()
         super.onDestroy()
