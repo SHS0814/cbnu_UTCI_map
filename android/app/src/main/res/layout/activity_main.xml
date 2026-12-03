@@ -462,7 +462,38 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingHorizontal="10dp"
-                    android:paddingVertical="6dp">
+                    android:paddingBottom="6dp">
+
+                    <!-- 접기·펴기 손잡이: 펼쳐 있으면 아래 꺾쇠만, 접혀 있으면 위 꺾쇠와 "ⓘ 지도 정보·출처".
+                         접어도 이 줄은 남아 저작권 표시를 다시 펼 수 있다 (MainActivity, 상태는 AppSettings). -->
+                    <LinearLayout
+                        android:id="@+id/infoToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="24dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/infoToggleChevron"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_down" />
+
+                        <TextView
+                            android:id="@+id/infoToggleLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:importantForAccessibility="no"
+                            android:text="@string/info_collapsed_label"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/routePanel"
@@ -492,37 +523,44 @@
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/legend"
+                        android:id="@+id/infoDetails"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/windText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:gravity="center"
-                        android:textColor="@color/text_primary"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
+                        <LinearLayout
+                            android:id="@+id/legend"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
 
-                    <TextView
-                        android:id="@+id/statusText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:gravity="center"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
+                        <TextView
+                            android:id="@+id/windText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:gravity="center"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:visibility="gone" />
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="@string/attribution"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="9sp" />
+                        <TextView
+                            android:id="@+id/statusText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:gravity="center"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="@string/attribution"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="9sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

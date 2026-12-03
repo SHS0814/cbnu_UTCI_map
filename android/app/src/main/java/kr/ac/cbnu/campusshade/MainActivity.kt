@@ -58,6 +58,7 @@ import kotlin.math.abs
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var api: ApiClient
+    private lateinit var settings: AppSettings
     // 시각 선택과 지도 설정은 바텀시트에 담는다. 한 번 만들어 두고 다시 연다.
     private lateinit var timeSheet: TimeSheet
     private lateinit var mapSettings: MapSettingsSheet
@@ -140,6 +141,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding.mapView.onCreate(savedInstanceState)
 
+        settings = AppSettings(this)
         api = ApiClient(this) { binding.statusText.text = it }
         timeSheet = TimeSheet(this, binding)
         mapSettings = MapSettingsSheet(this)
@@ -214,11 +216,27 @@ class MainActivity : AppCompatActivity() {
         }
         binding.myLocationButton.setOnClickListener { onMyLocationClicked() }
         routeCard.onClear = { clearRoute() }
+        binding.infoToggle.setOnClickListener { setBottomBarCollapsed(!settings.bottomBarCollapsed) }
+        showBottomBarCollapsed(settings.bottomBarCollapsed)
         updateViewModeButton()
         updateLayerMode()
         updateBaseMapButton()
         updateWindButton()
         updateSensors()
+    }
+
+    // 아래 정보 바: 접으면 범례·상태·출처를 숨기고 손잡이("ⓘ 지도 정보·출처")만 남긴다.
+    // 경로 줄은 지우기 버튼이 있어 접어도 그대로 보인다.
+    private fun setBottomBarCollapsed(collapsed: Boolean) {
+        settings.bottomBarCollapsed = collapsed
+        showBottomBarCollapsed(collapsed)
+    }
+
+    private fun showBottomBarCollapsed(collapsed: Boolean) {
+        binding.infoDetails.visibility = if (collapsed) View.GONE else View.VISIBLE
+        binding.infoToggleLabel.visibility = if (collapsed) View.VISIBLE else View.GONE
+        binding.infoToggleChevron.rotation = if (collapsed) 180f else 0f
+        binding.infoToggle.contentDescription = getString(if (collapsed) R.string.info_expand else R.string.info_collapse)
     }
 
     private fun toggleViewMode() {
