@@ -15,11 +15,14 @@ import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 
 /**
  * The search box with zone chips and results at the top, and the card of the
- * selected building at the bottom. Back closes the results, then the card.
+ * selected building ([출발][도착]) at the bottom. Back closes the results, then
+ * the card.
  */
 class SearchPanel(private val activity: AppCompatActivity, private val binding: ActivityMainBinding) {
     /** Bring [Building] into view; called for a search result, not for a building tapped on the map. */
     var onFocus: (Building) -> Unit = {}
+    /** Use the selected building as the route's start ([start] true) or end. */
+    var onRouteEnd: (building: Building, start: Boolean) -> Unit = { _, _ -> }
 
     var buildings: List<Building> = emptyList()
         set(value) {
@@ -75,6 +78,8 @@ class SearchPanel(private val activity: AppCompatActivity, private val binding: 
             hideSelection()
             if (binding.searchInput.hasFocus()) showResults()
         }
+        binding.routeFromButton.setOnClickListener { selectedBuilding?.let { onRouteEnd(it, true) } }
+        binding.routeToButton.setOnClickListener { selectedBuilding?.let { onRouteEnd(it, false) } }
         binding.selectionCloseButton.setOnClickListener { hideSelection() }
     }
 
@@ -112,7 +117,7 @@ class SearchPanel(private val activity: AppCompatActivity, private val binding: 
     }
 
     /**
-     * Shows [building] in the selection card; used for a search
+     * Shows [building] in the selection card with [출발][도착]; used for a search
      * result and for a building tapped on the map. A tapped building is already on
      * screen, so [moveCamera] is false for it.
      */
