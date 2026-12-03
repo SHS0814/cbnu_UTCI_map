@@ -324,6 +324,7 @@
                             android:paddingVertical="8dp">
 
                             <ImageView
+                                android:id="@+id/timeCardIcon"
                                 android:layout_width="26dp"
                                 android:layout_height="26dp"
                                 android:importantForAccessibility="no"

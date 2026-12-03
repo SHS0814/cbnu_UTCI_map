@@ -605,7 +605,7 @@ class MainActivity : AppCompatActivity() {
 
     // ---- 내 위치 체감온도 ----
 
-    /** True when the selected date and time are now (the slider stops at 06:00–20:00). */
+    /** True when the selected date and time are now (the slider runs 00:00–23:59). */
     private fun isNow(): Boolean {
         val now = LocalDateTime.now(SEOUL_ZONE)
         return followingNow && dataDate == now.toLocalDate() &&
@@ -899,8 +899,8 @@ class MainActivity : AppCompatActivity() {
         private const val LOCATION_INTERVAL_MS = 5_000L
         private const val FELT_RADIUS_M = 10.0
         private const val NOW_TOLERANCE_MINUTES = 30
-        // APP-05: the time of day runs 06:00–20:00.
-        private const val START_MINUTES = 6 * 60
-        private const val END_MINUTES = 20 * 60
+        // APP-05: the time of day runs 00:00–23:59 (the slider's 0–24 h; sheet_time.xml max 1439).
+        private const val START_MINUTES = 0
+        private const val END_MINUTES = 24 * 60 - 1
     }
 }

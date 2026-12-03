@@ -3,7 +3,6 @@
     <string name="app_name">CBNU UTCI Map</string>
 
     <!-- 시각 선택 -->
-    <string name="selected_time">선택 시간: %1$02d:%2$02d</string>
     <string name="clock_time">%1$02d:%2$02d</string>
     <string name="time_now">현재 시각</string>
     <string name="time_selected">선택 시각</string>
@@ -16,8 +15,11 @@
     <string name="now">현재 시각</string>
     <string name="date_today">%1$s (오늘)</string>
     <string name="pick_date">날짜 선택</string>
-    <string name="time_range_start">06:00</string>
-    <string name="time_range_end">20:00</string>
+    <string name="sun_times">일출 %1$s · 일몰 %2$s</string>
+    <string name="sun_times_none">이 날은 해가 뜨거나 지지 않아요</string>
+    <string name="sky_day">%1$s, 해 고도 %2$d°</string>
+    <string name="sky_night">%1$s, 해가 진 밤하늘</string>
+    <string name="time_slider">시각 (0시–24시)</string>
 
     <!-- 상태 표시 -->
     <string name="loading_shadows">그림자 계산 중…</string>
