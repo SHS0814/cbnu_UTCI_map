@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made-up timetable in the shape of a real Everytime share response (no real data). -->
+<response>
+  <table year="2026" semester="2" status="1" identifier="FakeShare0001">
+    <subject id="1001">
+      <internal value="1001"/>
+      <name value="가짜 자료구조"/>
+      <professor value="홍길동"/>
+      <time value="월 2,3 [E8-1-101]">
+        <data day="0" starttime="108" endtime="126" place="E8-1-101(44-101)"/>
+      </time>
+      <place value=""/>
+      <credit value="3"/>
+      <closed value="0"/>
+    </subject>
+    <subject id="1002">
+      <internal value="1002"/>
+      <name value="가짜 경영학원론"/>
+      <professor value=""/>
+      <time value="화 10:30-12:00 [N13-201], 목 10:30-12:00 [N13-201]">
+        <data day="1" starttime="126" endtime="144" place="N13-201"/>
+        <data day="3" starttime="126" endtime="144" place="N13-201"/>
+      </time>
+      <place value=""/>
+      <credit value="3"/>
+      <closed value="0"/>
+    </subject>
+    <subject id="1003">
+      <internal value="1003"/>
+      <name value="가짜 주말특강"/>
+      <professor value="김철수"/>
+      <time value="토 13:00-15:00">
+        <data day="5" starttime="156" endtime="180" place=""/>
+      </time>
+      <place value=""/>
+      <credit value="1"/>
+      <closed value="0"/>
+    </subject>
+  </table>
+  <user name="가짜이름"/>
+  <primaryTables>
+    <primaryTable year="2026" semester="2" identifier="FakeShare0001"/>
+  </primaryTables>
+</response>
