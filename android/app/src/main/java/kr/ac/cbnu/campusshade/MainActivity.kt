@@ -186,6 +186,11 @@ class MainActivity : AppCompatActivity() {
         weatherCard = WeatherCard(this, binding) { isNow() }
         legend = Legend(weatherCard.sheet)
         binding.attributionButton.setOnClickListener { showAttribution() }
+        // 현재 날씨·현재 시각 카드는 알약 모양 (cardCornerRadius가 XML 모양 지정을 덮어써서 여기서 정한다).
+        listOf(binding.weatherCard, binding.timeCard).forEach { card ->
+            card.shapeAppearanceModel = card.shapeAppearanceModel.toBuilder()
+                .setAllCornerSizes(com.google.android.material.shape.RelativeCornerSize(0.5f)).build()
+        }
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
         tabs = MainTabsUi(this, binding)

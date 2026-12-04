@@ -172,7 +172,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginBottom="26dp">
+                android:layout_marginBottom="10dp">
 
                 <LinearLayout
                     android:id="@+id/leftControls"
@@ -211,7 +211,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
+                        android:paddingHorizontal="18dp"
                         android:paddingVertical="8dp">
 
                         <ImageView
@@ -311,7 +311,7 @@
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="12dp"
+                            android:paddingHorizontal="18dp"
                             android:paddingVertical="8dp">
 
                             <ImageView
@@ -533,13 +533,12 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 지도 구석의 아주 작은 출처 표시(MapLibre 기본 ⓘ 크기). 누르면 출처 전체 (몰입 모드에서도 남는다). -->
+        <!-- 지도 아래 가운데(날씨·시각 카드 사이)의 아주 작은 출처 표시(MapLibre 기본 ⓘ 크기). 누르면 출처 전체 (몰입 모드에서도 남는다). -->
         <TextView
             android:id="@+id/attributionButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|start"
-            android:layout_marginStart="4dp"
+            android:layout_gravity="bottom|center_horizontal"
             android:layout_marginBottom="2dp"
             android:background="@drawable/bg_attribution"
             android:contentDescription="@string/attribution_open"
@@ -571,13 +570,13 @@
         android:id="@+id/sensorScreen"
         layout="@layout/screen_sensors" />
 
-    <!-- 맨 아래 탭. 내비게이션 바만큼의 아래 여백은 스스로 준다. 몰입 모드에서는 아래로 숨는다 (ImmersiveUi). -->
+    <!-- 맨 아래 탭 (사각형, 위 두 모서리만 살짝 둥글게). 내비게이션 바만큼의 아래 여백은 스스로 준다. 몰입 모드에서는 아래로 숨는다 (ImmersiveUi). -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomTabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="@color/card_background"
+        android:background="@drawable/bg_bottom_tabs"
         android:elevation="12dp"
         app:itemIconTint="@color/tab_item"
         app:itemTextColor="@color/tab_item"
