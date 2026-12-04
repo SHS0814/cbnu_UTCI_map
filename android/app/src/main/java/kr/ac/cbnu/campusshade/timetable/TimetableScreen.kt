@@ -66,6 +66,7 @@ class TimetableScreen(
                     if (entry.place.isNotBlank()) append(" · ${entry.place}")
                 }
                 minHeight = (48 * density).toInt()
+                textSize = 15f
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(pad, 0, pad, 0)
                 setTextColor(ContextCompat.getColor(context, R.color.text_primary))

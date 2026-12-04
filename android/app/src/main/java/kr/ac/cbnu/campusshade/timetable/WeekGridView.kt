@@ -32,17 +32,19 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
         set(value) { field = value; requestLayout(); invalidate() }
 
     private val density = resources.displayMetrics.density
-    private val headerHeight = 28 * density
-    private val hourWidth = 28 * density
-    private val hourHeight = 56 * density
+    // 글자는 sp: 휴대폰 글꼴 크기 설정을 따른다.
+    private val sp = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 1f, resources.displayMetrics)
+    private val headerHeight = 34 * density
+    private val hourWidth = 32 * density
+    private val hourHeight = 68 * density
     private val gridPaint = Paint().apply { color = ContextCompat.getColor(context, R.color.divider); strokeWidth = density }
     private val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.text_secondary); textSize = 12 * density; textAlign = Paint.Align.CENTER
+        color = ContextCompat.getColor(context, R.color.text_secondary); textSize = 14 * sp; textAlign = Paint.Align.CENTER
     }
     private val todayPaint = TextPaint(labelPaint).apply { color = ContextCompat.getColor(context, R.color.brand); isFakeBoldText = true }
     private val blockPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 12 * density; isFakeBoldText = true }
-    private val placePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 255, 255, 255); textSize = 10.5f * density }
+    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 14 * sp; isFakeBoldText = true }
+    private val placePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 255, 255, 255); textSize = 12.5f * sp }
     private val blocks = mutableListOf<Pair<RectF, Entry>>()
 
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
@@ -93,13 +95,13 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
         days.forEachIndexed { i, day ->
             val x = hourWidth + columnWidth * (i + 0.5f)
             val paint = if (weekStart.plusDays(day - 1L) == today) todayPaint else labelPaint
-            canvas.drawText(TimeText.dayName(day), x, headerHeight - 9 * density, paint)
+            canvas.drawText(TimeText.dayName(day), x, headerHeight - 11 * density, paint)
             canvas.drawLine(hourWidth + columnWidth * i, headerHeight, hourWidth + columnWidth * i, height.toFloat(), gridPaint)
         }
         hours.forEachIndexed { i, hour ->
             val y = headerHeight + i * hourHeight
             canvas.drawLine(0f, y, width.toFloat(), y, gridPaint)
-            canvas.drawText(hour.toString(), hourWidth / 2, y + 14 * density, labelPaint)
+            canvas.drawText(hour.toString(), hourWidth / 2, y + 17 * density, labelPaint)
         }
         canvas.drawLine(0f, height - density / 2, width.toFloat(), height - density / 2, gridPaint)
 
@@ -120,7 +122,7 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     private fun drawText(canvas: Canvas, entry: Entry, rect: RectF) {
-        val pad = 3 * density
+        val pad = 4 * density
         val textWidth = (rect.width() - 2 * pad).toInt().coerceAtLeast(1)
         val maxHeight = rect.height() - 2 * pad
         val title = layout(entry.title, titlePaint, textWidth, 3)
