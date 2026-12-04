@@ -270,11 +270,31 @@
         android:textSize="14sp"
         android:textStyle="bold" />
 
+    <!-- 캠퍼스 전체 평균 체감온도를 가리키는 ▼ (Legend.pointAt, LegendPointer) -->
+    <FrameLayout
+        android:id="@+id/legendPointerRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/legendPointer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="-2dp"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
     <LinearLayout
         android:id="@+id/legend"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="2dp"
         android:background="@drawable/bg_weather_metric"
         android:clipToOutline="true"
         android:orientation="horizontal" />

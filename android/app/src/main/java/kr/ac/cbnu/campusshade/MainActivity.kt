@@ -1095,6 +1095,7 @@ class MainActivity : AppCompatActivity() {
             url,
             microclimateCall,
             onError = { code ->
+                legend.pointAt(Double.NaN)
                 if (code == 404) showNotObservedYet()
                 feltGrid = null
                 updateFeltHere()
@@ -1108,6 +1109,7 @@ class MainActivity : AppCompatActivity() {
             val observedAt = OffsetDateTime.parse(weather.getString("observed_at"))
                 .atZoneSameInstant(SEOUL_ZONE).toLocalDateTime()
             updateDataDateLabel(observedAt)
+            legend.pointAt(root.getJSONObject("summary").optDouble("utci_mean", Double.NaN))
             lastProblem = null
         }
     }
