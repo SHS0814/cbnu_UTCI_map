@@ -750,8 +750,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var buildingsLoaded = false
+
     private fun requestBuildings() {
         api.fetchJson(api.url("api/buildings").build(), null) { root ->
+            buildingsLoaded = true
             CampusBuildings.geoJson = root.toString()
             layers?.buildings?.show(root.toString())
             search.buildings = Places.buildings(root)
@@ -1178,6 +1181,12 @@ class MainActivity : AppCompatActivity() {
         binding.mapView.onStart()
         if (map?.locationComponent?.isLocationComponentActivated == true) startLocationUpdates()
         inForeground = true
+        // 처음 받기가 실패했으면(예: 폰이 잠든 사이 켜져 네트워크가 막혔을 때) 화면에 돌아올 때 다시 받는다.
+        if (!weatherCard.hasData) requestWeather()
+        if (mapStyle != null) {
+            if (!buildingsLoaded) requestBuildings()
+            if (baseSensors == null) requestSensors()
+        }
         refreshLiveSensors()
         handler.removeCallbacks(liveSensorPoll)
         handler.postDelayed(liveSensorPoll, LIVE_SENSOR_REFRESH_MS)
