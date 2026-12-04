@@ -204,27 +204,28 @@
                     style="@style/CampusShade.Card"
                     android:clickable="true"
                     android:focusable="true"
-                    android:visibility="gone">
+                    android:visibility="gone"
+                    app:cardElevation="0dp">
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="18dp"
-                        android:paddingVertical="8dp">
+                        android:paddingHorizontal="11dp"
+                        android:paddingVertical="5dp">
 
                         <ImageView
                             android:id="@+id/weatherIcon"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_weather_sun" />
 
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="5dp"
                             android:orientation="vertical">
 
                             <LinearLayout
@@ -239,16 +240,16 @@
                                     android:layout_height="wrap_content"
                                     android:text="@string/weather_temp_unknown"
                                     android:textColor="@color/text_primary"
-                                    android:textSize="22sp"
+                                    android:textSize="14sp"
                                     android:textStyle="bold" />
 
                                 <TextView
                                     android:id="@+id/weatherSky"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
+                                    android:layout_marginStart="4dp"
                                     android:textColor="@color/text_secondary"
-                                    android:textSize="14sp" />
+                                    android:textSize="10sp" />
                             </LinearLayout>
 
                             <TextView
@@ -256,7 +257,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp"
+                                android:textSize="8sp"
                                 android:visibility="gone" />
                         </LinearLayout>
                     </LinearLayout>
@@ -304,27 +305,28 @@
                         style="@style/CampusShade.Card"
                         android:layout_marginTop="12dp"
                         android:clickable="true"
-                        android:focusable="true">
+                        android:focusable="true"
+                        app:cardElevation="0dp">
 
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="18dp"
-                            android:paddingVertical="8dp">
+                            android:paddingHorizontal="11dp"
+                            android:paddingVertical="5dp">
 
                             <ImageView
                                 android:id="@+id/timeCardIcon"
-                                android:layout_width="26dp"
-                                android:layout_height="26dp"
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_weather_sun" />
 
                             <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="5dp"
                                 android:orientation="vertical">
 
                                 <TextView
@@ -333,7 +335,7 @@
                                     android:layout_height="wrap_content"
                                     android:text="@string/time_now"
                                     android:textColor="@color/text_secondary"
-                                    android:textSize="11sp" />
+                                    android:textSize="8sp" />
 
                                 <LinearLayout
                                     android:layout_width="wrap_content"
@@ -345,9 +347,9 @@
                                         android:id="@+id/timeCardDate"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginEnd="4dp"
+                                        android:layout_marginEnd="3dp"
                                         android:textColor="@color/text_primary"
-                                        android:textSize="13sp"
+                                        android:textSize="9sp"
                                         android:visibility="gone" />
 
                                     <TextView
@@ -355,7 +357,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:textColor="@color/text_primary"
-                                        android:textSize="20sp"
+                                        android:textSize="12sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
                             </LinearLayout>
