@@ -107,7 +107,22 @@ class MainActivity : AppCompatActivity() {
     private var windCall: Call? = null
     // 센서 위치: 기본으로 보이고, 누르면 정보 시트를 연다.
     private var showSensors = true
+    // 지도·센서 탭이 쓰는 목록: /api/sensors(기본) + 폰이 센서 서버에서 직접 받은 실시간 값 (LiveSensors.merge)
     private var sensors: List<SensorSite> = emptyList()
+    private var baseSensors: List<SensorSite>? = null
+    private var baseSensorsFailed = false
+    // 센서 서버(203.255.81.72)는 학교 망에서만 닿는다: 시작할 때, 센서 탭·센서 레이어를 켤 때,
+    // 앱이 화면에 있고 둘 중 하나가 보이면 1분마다 다시 받는다. 실패하면 null.
+    private val liveSensorClient = LiveSensorClient()
+    private var liveSensors: List<LiveSensor>? = null
+    private var liveSensorsFailed = false
+    private var inForeground = false
+    private val liveSensorPoll = object : Runnable {
+        override fun run() {
+            if (liveSensorsVisible()) refreshLiveSensors()
+            handler.postDelayed(this, LIVE_SENSOR_REFRESH_MS)
+        }
+    }
     private lateinit var sensorSheet: SensorSheet
 
     // 내 위치 체감온도: '지금'의 UTCI 격자와 최근 위치
@@ -200,7 +215,7 @@ class MainActivity : AppCompatActivity() {
         tabs.onTabChanged = { tab ->
             when (tab) {
                 MainTab.TIMETABLE -> timetable.onShown()
-                MainTab.SENSORS -> sensorScreen.onShown()
+                MainTab.SENSORS -> { sensorScreen.onShown(); refreshLiveSensors() }
                 MainTab.MAP -> Unit
             }
         }
@@ -273,6 +288,7 @@ class MainActivity : AppCompatActivity() {
                 showSensors = !showSensors
                 settings.sensors = showSensors
                 updateSensors()
+                if (showSensors) refreshLiveSensors()
             }
         }
 
@@ -744,11 +760,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestSensors() {
-        api.fetchJson(api.url("api/sensors").build(), null, onError = { sensorScreen.showCampusSensors(null) }) { root ->
-            layers?.sensors?.show(root.toString())
-            sensors = Places.sensors(root)
-            sensorScreen.showCampusSensors(sensors)
+        api.fetchJson(api.url("api/sensors").build(), null, onError = { baseSensorsFailed = true; showSensorList() }) { root ->
+            baseSensors = Places.sensors(root)
+            baseSensorsFailed = false
+            showSensorList()
         }
+    }
+
+    private fun liveSensorsVisible(): Boolean =
+        tabs.tab == MainTab.SENSORS || (tabs.tab == MainTab.MAP && showSensors)
+
+    // 알림(토스트)은 띄우지 않는다: 실패는 센서 탭의 한 줄로만 알린다.
+    private fun refreshLiveSensors() {
+        if (!inForeground) return
+        liveSensorClient.fetch { result ->
+            liveSensors = result
+            liveSensorsFailed = result == null
+            showSensorList()
+        }
+    }
+
+    // 기본 목록에 실시간 값을 붙여 지도 레이어와 센서 탭에 보인다.
+    private fun showSensorList() {
+        sensors = LiveSensors.merge(baseSensors.orEmpty(), liveSensors)
+        layers?.sensors?.show(LiveSensors.geoJson(sensors, LocalDateTime.now(SEOUL_ZONE)))
+        when {
+            sensors.isNotEmpty() -> sensorScreen.showCampusSensors(sensors)
+            baseSensorsFailed -> sensorScreen.showCampusSensors(null)
+            baseSensors != null -> sensorScreen.showCampusSensors(emptyList())
+        }
+        sensorScreen.showLiveStatus(liveSensorsFailed, sensors.any { it.live != null })
     }
 
     // 센서 탭에서 고른 센서: 지도 탭으로 와서 그 자리로 가고 정보 시트를 연다.
@@ -1136,10 +1177,21 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         binding.mapView.onStart()
         if (map?.locationComponent?.isLocationComponentActivated == true) startLocationUpdates()
+        inForeground = true
+        refreshLiveSensors()
+        handler.removeCallbacks(liveSensorPoll)
+        handler.postDelayed(liveSensorPoll, LIVE_SENSOR_REFRESH_MS)
     }
     override fun onResume() { super.onResume(); binding.mapView.onResume() }
     override fun onPause() { binding.mapView.onPause(); super.onPause() }
-    override fun onStop() { stopLocationUpdates(); binding.mapView.onStop(); super.onStop() }
+    override fun onStop() {
+        inForeground = false
+        handler.removeCallbacks(liveSensorPoll)
+        liveSensorClient.cancel()
+        stopLocationUpdates()
+        binding.mapView.onStop()
+        super.onStop()
+    }
     override fun onLowMemory() { super.onLowMemory(); binding.mapView.onLowMemory() }
     override fun onDestroy() {
         shadowCall?.cancel()
@@ -1169,6 +1221,7 @@ class MainActivity : AppCompatActivity() {
         private val SEOUL_ZONE = ZoneId.of("Asia/Seoul")
         private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")
         private const val SELECTED_ZOOM = 17.5
+        private const val LIVE_SENSOR_REFRESH_MS = 60_000L
         private const val SENSOR_TAP_DP = 14f
         private const val ROUTE_TAP_DP = 12f
         private const val ROUTE_FIT_MARGIN_DP = 32f
