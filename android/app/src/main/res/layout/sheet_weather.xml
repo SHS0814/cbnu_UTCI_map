@@ -10,14 +10,7 @@
     android:paddingBottom="20dp">
 
     <!-- 손잡이 (앱 테마가 MaterialComponents라 Material3 손잡이 대신 직접 그린다) -->
-    <View
-        android:layout_width="36dp"
-        android:layout_height="4dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="14dp"
-        android:background="@drawable/bg_sheet_handle"
-        android:importantForAccessibility="no" />
+    <include layout="@layout/view_sheet_handle" />
 
     <LinearLayout
         android:layout_width="match_parent"

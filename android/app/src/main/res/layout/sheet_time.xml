@@ -4,8 +4,9 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
-    android:paddingTop="12dp"
     android:paddingBottom="12dp">
+
+    <include layout="@layout/view_sheet_handle" />
 
     <!-- 고른 시각의 캠퍼스 하늘: 반원 돔, 해 경로, 해·달 -->
     <kr.ac.cbnu.campusshade.ui.SkyDomeView
