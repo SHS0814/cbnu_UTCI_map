@@ -535,12 +535,14 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 지도 아래 가운데(날씨·시각 카드 사이)의 아주 작은 출처 표시(MapLibre 기본 ⓘ 크기). 누르면 출처 전체 (몰입 모드에서도 남는다). -->
+        <!-- 현재 날씨 카드 왼쪽 아래 구석에 걸친 아주 작은 출처 표시(MapLibre 기본 ⓘ 크기).
+             날씨 카드보다 나중에 그려 위에 보인다. 누르면 출처 전체 (몰입 모드에서도 남는다). -->
         <TextView
             android:id="@+id/attributionButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|center_horizontal"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="8dp"
             android:layout_marginBottom="2dp"
             android:background="@drawable/bg_attribution"
             android:contentDescription="@string/attribution_open"
