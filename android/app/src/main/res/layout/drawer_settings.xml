@@ -48,6 +48,16 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- 시간표 화면 열기 (timetable/NextClassCard가 연결한다) -->
+            <TextView
+                android:id="@+id/timetableEntry"
+                style="@style/CampusShade.SheetTitle"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:paddingHorizontal="20dp"
+                android:text="@string/timetable_title" />
+
             <include
                 android:id="@+id/mapSettingsPanel"
                 layout="@layout/sheet_map_settings" />

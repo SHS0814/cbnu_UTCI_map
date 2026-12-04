@@ -27,6 +27,7 @@ import kr.ac.cbnu.campusshade.ble.BleStatusText
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
+import kr.ac.cbnu.campusshade.timetable.NextClassCard
 import kr.ac.cbnu.campusshade.ui.FeltHere
 import kr.ac.cbnu.campusshade.ui.ImmersiveUi
 import kr.ac.cbnu.campusshade.ui.Legend
@@ -80,6 +81,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var feltHere: FeltHere
     // 몰입 모드: 빈 지도를 탭하면 지도 위 UI를 모두 치운다. 앱을 켤 때마다 보임으로 시작한다.
     private lateinit var immersive: ImmersiveUi
+    private lateinit var nextClass: NextClassCard
     // 폰으로 센서 수집(BLE): 권한 요청을 등록하므로 Activity 프로퍼티로 만든다. 스캔은 앱이 화면에 있을 때만 (BleCollector).
     private val bleToggle = BleCollectToggle(this) { on -> onBleCollectResult(on) }
     // 상태 줄만 바꾼다. 스위치는 bleToggle의 결과로만 움직인다 (권한 대화상자 중에 되돌아가지 않게).
@@ -180,6 +182,7 @@ class MainActivity : AppCompatActivity() {
         legend = Legend(binding.legend)
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
+        nextClass = NextClassCard(this, binding, { myLocation }) { building -> routeToClass(building) }
         configureBleCollect()
 
         setToCurrentTime(requestImmediately = false)
@@ -514,6 +517,14 @@ class MainActivity : AppCompatActivity() {
         onRouteEndsChanged()
     }
 
+    // 다음 수업 카드: 내 위치에서 그 건물까지. 위치를 모르면 출발지를 고르게 한다.
+    private fun routeToClass(building: Building) {
+        immersive.show()
+        routeStart = myLocation?.let { Place(getString(R.string.next_class_my_location), LatLng(it.latitude, it.longitude)) }
+        if (routeStart == null) Toast.makeText(this, R.string.next_class_pick_start, Toast.LENGTH_LONG).show()
+        useBuildingAsRouteEnd(building, start = false)
+    }
+
     private fun pickRoutePoint(point: LatLng) {
         val place = Place(getString(R.string.route_map_point), point)
         when {
@@ -722,6 +733,7 @@ class MainActivity : AppCompatActivity() {
         api.fetchJson(api.url("api/buildings").build(), null) { root ->
             layers?.buildings?.show(root.toString())
             search.buildings = Places.buildings(root)
+            nextClass.buildings = search.buildings
         }
     }
 
@@ -807,6 +819,7 @@ class MainActivity : AppCompatActivity() {
         layers?.routes?.showRoutes(result.routes, selectedRoute, bubble)
         routeSheet.showRoutes(start.name, end.name, result, selectedRoute)
         search.showRouteDestination(end.name)
+        nextClass.showRoute(end.point, chosen?.walkMinutes)
     }
 
     /** No route lines, e.g. with only one end chosen or after an error. */
