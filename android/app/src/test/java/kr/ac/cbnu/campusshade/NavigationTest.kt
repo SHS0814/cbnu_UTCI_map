@@ -69,4 +69,12 @@ class NavigationTest {
         assertEquals("25 m", Navigation.aheadText(23.0))
         assertEquals("5 m", Navigation.aheadText(1.0))
     }
+
+    @Test fun remainingTextRoundsMinutesUp() {
+        val s = Navigation.state(lLine, Navigation.turns(lLine), 10.0, at(0.0, 0.0))
+        assertEquals("200 m · 10분 남음", Navigation.remainingText(s))
+        val near = s.copy(remainingM = 30.0, remainingMinutes = 0.3)
+        assertEquals("30 m · 1분 남음", Navigation.remainingText(near))
+        assertEquals("1.2 km · 15분 남음", Navigation.remainingText(s.copy(remainingM = 1234.0, remainingMinutes = 14.2)))
+    }
 }

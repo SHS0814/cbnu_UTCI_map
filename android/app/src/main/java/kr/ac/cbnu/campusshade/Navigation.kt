@@ -109,6 +109,12 @@ object Navigation {
     /** "20 m" rounded to 5 m (at least 5). */
     fun aheadText(m: Double): String = "${((m / 5).roundToInt() * 5).coerceAtLeast(5)} m"
 
+    /** "320 m · 4분 남음" (minutes rounded up, so the last stretch still says 1분). */
+    fun remainingText(s: NavState): String {
+        val minutes = kotlin.math.ceil(s.remainingMinutes - 1e-9).toInt().coerceAtLeast(if (s.remainingM > 0) 1 else 0)
+        return "${RoutePlan.distance(s.remainingM)} · ${minutes}분 남음"
+    }
+
     fun instruction(s: NavState): String = when {
         s.arrived -> "도착했어요"
         s.offRoute -> "경로를 벗어났어요"
