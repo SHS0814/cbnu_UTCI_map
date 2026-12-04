@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시간표 (timetable/): 에브리타임 가져오기, 주간 시간표, 다음 수업 카드 -->
+<resources>
+    <string name="timetable_title">시간표</string>
+    <string name="timetable_back">닫기</string>
+    <string name="timetable_add">추가</string>
+    <string name="timetable_import">에브리타임에서 가져오기</string>
+    <string name="timetable_empty">아직 시간표가 없어요.\n에브리타임에서 가져오거나 + 로 직접 추가하세요.</string>
+    <string name="timetable_dated_title">날짜가 정해진 일정</string>
+
+    <string name="import_title">에브리타임에서 가져오기</string>
+    <string name="import_hint">https://everytime.kr/@…</string>
+    <string name="import_note">에브리타임 시간표의 \'공유\' 링크를 붙여 넣으세요. 시간표가 전체 공개여야 가져올 수 있어요. 가져온 시간표는 이 폰에만 저장되고 우리 서버로 보내지 않아요. 다시 가져오면 가져온 수업만 바뀌고, 직접 넣은 일정과 고친 건물은 그대로예요.</string>
+    <string name="import_run">가져오기</string>
+    <string name="import_running">가져오는 중…</string>
+    <string name="import_bad_link">링크가 맞지 않아요. everytime.kr/@… 형식의 공유 링크를 넣어 주세요.</string>
+    <string name="import_failed">가져오지 못했어요: %1$s</string>
+    <string name="import_not_found">비공개이거나 없는 시간표예요. 에브리타임에서 시간표 공개 범위를 \'전체 공개\'로 바꿔 주세요.</string>
+    <string name="import_empty">시간표에 수업이 없어요.</string>
+    <string name="import_done">수업 %1$d개를 가져왔어요 (건물 %2$d/%1$d개 연결)</string>
+
+    <string name="entry_new">새 일정</string>
+    <string name="entry_edit">수정</string>
+    <string name="entry_title_hint">이름</string>
+    <string name="entry_kind_class">수업</string>
+    <string name="entry_kind_event">일정</string>
+    <string name="entry_weekly">매주</string>
+    <string name="entry_once">하루만</string>
+    <string name="entry_pick_date">날짜 고르기</string>
+    <string name="entry_start">시작</string>
+    <string name="entry_end">끝</string>
+    <string name="entry_place_hint">장소 (예: N13-201)</string>
+    <string name="entry_building">건물</string>
+    <string name="entry_pick_building">건물 선택</string>
+    <string name="entry_note_hint">메모</string>
+    <string name="entry_save">저장</string>
+    <string name="entry_delete">삭제</string>
+    <string name="entry_cancel">취소</string>
+    <string name="entry_delete_confirm">\'%1$s\'을(를) 지울까요?</string>
+    <string name="entry_need_title">이름을 넣어 주세요.</string>
+    <string name="entry_need_time">끝나는 시각이 시작보다 늦어야 해요.</string>
+    <string name="entry_imported_note">에브리타임에서 가져온 수업이에요. 다시 가져오면 건물을 뺀 내용은 새로 덮어써요.</string>
+    <string name="building_picker_title">건물 선택</string>
+    <string name="building_picker_none">건물 없음</string>
+    <string name="buildings_loading">건물 목록을 불러오는 중이에요.</string>
+
+    <string name="next_class_collapse">다음 수업 카드 접기</string>
+    <string name="next_class_expand">다음 수업 카드 펼치기</string>
+    <string name="next_class_no_building">건물을 정하면 길을 찾아 드려요.</string>
+    <string name="next_class_pick_start">출발지를 고르세요 (내 위치를 아직 모르겠어요)</string>
+    <string name="next_class_my_location">내 위치</string>
+</resources>
