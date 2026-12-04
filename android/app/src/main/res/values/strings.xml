@@ -121,14 +121,12 @@
     <string name="weather_detail_cloud_description">운량 10분의 %1$s</string>
 
     <!-- 센서 탭의 폰 수집 -->
-    <string name="settings_bottom_bar_collapsed">아래 정보 바 접기</string>
     <string name="settings_sensors">센서 수집</string>
     <string name="settings_ble_collect">폰으로 센서 수집 (BLE)</string>
 
-    <!-- 아래 정보 바 접기 -->
-    <string name="info_collapsed_label">ⓘ 지도 정보·출처</string>
-    <string name="info_collapse">아래 정보 바 접기</string>
-    <string name="info_expand">아래 정보 바 펼치기 (범례·상태·출처)</string>
+    <!-- 지도 구석 ⓘ 출처 -->
+    <string name="attribution_open">지도·데이터 출처 보기</string>
+    <string name="attribution_title">지도·데이터 출처</string>
 
     <string name="attribution">© OpenStreetMap contributors · OpenFreeMap · OpenMapTiles · 국토교통부 건축물대장 · 기상청 · 국토지리정보원 · 기후에너지환경부 · VWorld 항공사진</string>
     <!-- 아래 탭과 센서 탭 -->

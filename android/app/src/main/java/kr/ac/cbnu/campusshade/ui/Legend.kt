@@ -5,11 +5,21 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import kr.ac.cbnu.campusshade.LegendChip
 import kr.ac.cbnu.campusshade.UtciPalette
+import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 
-/** The UTCI stress bands under the map, in the heatmap's colours; shown with the heatmap only. */
-class Legend(private val container: LinearLayout) {
+/**
+ * The legend chip at the bottom left of the map ([LegendChip]): folded it is
+ * just its name; a tap unfolds the UTCI stress bands in the heatmap's colours
+ * (with the heatmap only) and the map's status and wind lines.
+ */
+class Legend(private val binding: ActivityMainBinding) {
+    private var heatmap = true
+    private var expanded = false
+
     init {
+        val container = binding.legend
         val density = container.resources.displayMetrics.density
         UtciPalette.legend.forEach { (label, value) ->
             val background = UtciPalette.colorFor(value)
@@ -28,9 +38,19 @@ class Legend(private val container: LinearLayout) {
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
             )
         }
+        binding.legendCard.setOnClickListener { expanded = !expanded; update() }
+        update()
     }
 
-    fun setVisible(visible: Boolean) {
-        container.visibility = if (visible) View.VISIBLE else View.GONE
+    /** Heatmap (true) or shadows on the map. */
+    fun showHeatmap(on: Boolean) {
+        heatmap = on
+        update()
+    }
+
+    private fun update() {
+        binding.legendTitle.text = LegendChip.title(heatmap, expanded)
+        binding.legendDetails.visibility = if (expanded) View.VISIBLE else View.GONE
+        binding.legend.visibility = if (LegendChip.showsBands(heatmap, expanded)) View.VISIBLE else View.GONE
     }
 }

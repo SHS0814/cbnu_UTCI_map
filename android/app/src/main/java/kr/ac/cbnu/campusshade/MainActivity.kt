@@ -16,6 +16,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import kr.ac.cbnu.campusshade.ble.BleCollectToggle
@@ -174,7 +175,7 @@ class MainActivity : AppCompatActivity() {
         showHeatmap = settings.heatmap
         showWind = settings.wind
         showSensors = settings.sensors
-        api = ApiClient(this) { binding.statusText.text = it }
+        api = ApiClient(this) { showProblem(it) }
         timeSheet = TimeSheet(this, binding)
         mapSettingsDialog = MapSettingsDialog(this, binding.mapSettingsButton)
         mapSettings = mapSettingsDialog.panel
@@ -182,7 +183,8 @@ class MainActivity : AppCompatActivity() {
         search = SearchPanel(this, binding)
         routeSheet = RouteSheet(this, binding)
         weatherCard = WeatherCard(this, binding) { isNow() }
-        legend = Legend(binding.legend)
+        legend = Legend(binding)
+        binding.attributionButton.setOnClickListener { showAttribution() }
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
         tabs = MainTabsUi(this, binding)
@@ -279,8 +281,6 @@ class MainActivity : AppCompatActivity() {
         binding.navRerouteButton.setOnClickListener { reroute() }
         search.onClearRoute = { clearRoute() }
         search.onSelectionChanged = { open -> if (open) routeSheet.fold() else routeSheet.unfold() }
-        binding.infoToggle.setOnClickListener { setBottomBarCollapsed(!settings.bottomBarCollapsed) }
-        showBottomBarCollapsed(settings.bottomBarCollapsed)
         updateViewModeButton()
         updateLayerMode()
         updateBaseMapButton()
@@ -288,18 +288,23 @@ class MainActivity : AppCompatActivity() {
         updateSensors()
     }
 
-    // 아래 정보 바: 접으면 범례·상태·출처를 숨기고 손잡이("ⓘ 지도 정보·출처")만 남긴다.
-    // 경로 줄은 지우기 버튼이 있어 접어도 그대로 보인다.
-    private fun setBottomBarCollapsed(collapsed: Boolean) {
-        settings.bottomBarCollapsed = collapsed
-        showBottomBarCollapsed(collapsed)
+    // 아래 정보 바가 없으니 서버 오류·관측 전 같은 문제는 범례 칩의 상태 줄과 짧은 알림으로 알린다.
+    // 같은 문구는 다시 띄우지 않는다.
+    private var lastProblem: String? = null
+
+    private fun showProblem(text: String) {
+        binding.statusText.text = text
+        if (text != lastProblem) Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+        lastProblem = text
     }
 
-    private fun showBottomBarCollapsed(collapsed: Boolean) {
-        binding.infoDetails.visibility = if (collapsed) View.GONE else View.VISIBLE
-        binding.infoToggleLabel.visibility = if (collapsed) View.VISIBLE else View.GONE
-        binding.infoToggleChevron.rotation = if (collapsed) 180f else 0f
-        binding.infoToggle.contentDescription = getString(if (collapsed) R.string.info_expand else R.string.info_collapse)
+    // 지도 구석 ⓘ: 지도·데이터 출처 전체 (센서 탭 맨 아래와 같은 문구)
+    private fun showAttribution() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.attribution_title)
+            .setMessage(R.string.attribution)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun toggleViewMode() {
@@ -323,7 +328,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateLayerMode() {
         mapSettings.showHeatmap(showHeatmap)
-        legend.setVisible(showHeatmap)
+        legend.showHeatmap(showHeatmap)
         layers?.let {
             it.heatmap.setVisible(showHeatmap)
             it.shadows.setVisible(!showHeatmap)
@@ -1139,6 +1144,7 @@ class MainActivity : AppCompatActivity() {
             }
             // USE-01: values always carry "추정치" and the observation they rest on.
             binding.statusText.text = getString(R.string.estimate_observed, values, observedAt.format(OBSERVED))
+            lastProblem = null
         }
     }
 
@@ -1146,9 +1152,9 @@ class MainActivity : AppCompatActivity() {
     // observation, i.e. later today than has been observed.
     private fun showNotObservedYet() {
         layers?.heatmap?.setVisible(false)
-        binding.statusText.text = latestObservation?.let {
+        showProblem(latestObservation?.let {
             getString(R.string.not_observed_yet, it.format(HOUR_MINUTE))
-        } ?: getString(R.string.not_observed_yet_unknown)
+        } ?: getString(R.string.not_observed_yet_unknown))
     }
 
     override fun onStart() {

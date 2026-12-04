@@ -10,14 +10,17 @@ import android.content.SharedPreferences
 class AppSettings(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    init {
+        // 아래 정보 바와 그 접기 설정은 없어졌다 (아래 탭으로 바뀜).
+        if (prefs.contains("bottom_bar_collapsed")) prefs.edit().remove("bottom_bar_collapsed").apply()
+    }
+
     var is3d: Boolean by flag("view_3d", true)
     var satellite: Boolean by flag("base_satellite", true)
     /** Felt temperature heatmap; false shows shadows instead. */
     var heatmap: Boolean by flag("layer_heatmap", true)
     var wind: Boolean by flag("wind_arrows", false)
     var sensors: Boolean by flag("sensor_sites", true)
-    /** The bottom info bar (legend, status, attribution) folded down to its handle. */
-    var bottomBarCollapsed: Boolean by flag("bottom_bar_collapsed", false)
     /** Phone BLE collection was on; BleCollector itself forgets it when the app stops. */
     var bleCollect: Boolean by flag("ble_collect", false)
 

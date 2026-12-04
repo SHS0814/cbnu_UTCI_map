@@ -11,21 +11,20 @@ import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 /**
  * Immersive mode's look: every control floating over the map slides out
  * through its nearest screen edge while fading (and back the other way), and
- * a tiny attribution line stays. Starts shown on every app start; back while
+ * the tiny ⓘ attribution button stays, moving down to where the tab bar was. Starts shown on every app start; back while
  * hidden shows it again.
  */
 class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMainBinding) {
     var isHidden = false
         private set
 
-    // 위는 검색창과 ≡, 아래는 선택 카드·정보 바·경로 시트, 좌우는 각 쪽의 카드·버튼
+    // 위는 검색창, 아래는 선택 카드·경로 시트·아래 탭, 좌우는 각 쪽의 카드·버튼과 지도 설정
     private val parts: List<Pair<View, Edge>> = listOf(
         binding.searchContainer to Edge.TOP,
         binding.leftControls to Edge.LEFT,
         binding.rightControls to Edge.RIGHT,
         binding.mapSettingsButton to Edge.RIGHT,
         binding.selectionCard to Edge.BOTTOM,
-        binding.infoCard to Edge.BOTTOM,
         binding.routeSheetInclude.root to Edge.BOTTOM,
         binding.bottomTabs to Edge.BOTTOM,
     )
@@ -58,9 +57,11 @@ class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMain
             view.animate().translationX(dx).translationY(dy).alpha(0f)
                 .setDuration(DURATION_MS).setInterpolator(INTERPOLATOR).start()
         }
-        binding.immersiveAttribution.visibility = View.VISIBLE
-        binding.immersiveAttribution.animate().alpha(1f).setDuration(DURATION_MS).start()
-        // 화면 밖으로 나간 컨트롤은 읽어 주기에서도 빼고, 남은 저작권 줄만 읽힌다.
+        // ⓘ는 남기고 아래 탭이 있던 자리(내비게이션 바 위)까지 내린다.
+        val tabs = binding.bottomTabs
+        binding.attributionButton.animate().translationY((tabs.height - tabs.paddingBottom).toFloat().coerceAtLeast(0f))
+            .setDuration(DURATION_MS).setInterpolator(INTERPOLATOR).start()
+        // 화면 밖으로 나간 컨트롤은 읽어 주기에서도 빼고, 남은 ⓘ만 읽힌다.
         parts.forEach { (view, _) -> view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
     }
 
@@ -74,9 +75,7 @@ class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMain
             view.animate().translationX(0f).translationY(0f).alpha(1f)
                 .setDuration(DURATION_MS).setInterpolator(INTERPOLATOR).start()
         }
-        binding.immersiveAttribution.animate().alpha(0f).setDuration(DURATION_MS)
-            .withEndAction { if (!isHidden) binding.immersiveAttribution.visibility = View.GONE }
-            .start()
+        binding.attributionButton.animate().translationY(0f).setDuration(DURATION_MS).setInterpolator(INTERPOLATOR).start()
     }
 
     private companion object {
