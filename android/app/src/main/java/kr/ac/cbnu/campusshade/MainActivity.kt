@@ -45,6 +45,7 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.engine.LocationEngineCallback
 import org.maplibre.android.location.engine.LocationEngineRequest
@@ -124,6 +125,10 @@ class MainActivity : AppCompatActivity() {
     // 받은 경로들과 그중 고른 것 (처음에는 추천 경로)
     private var routeResult: RouteResult? = null
     private var selectedRoute: String? = null
+    // 지금 보이는 경로들을 구한 출발·도착 (시각만 바꿔 다시 구한 것인지 알려고)
+    // 안내 중 (아래 '안내' 부분)
+    private var navigating = false
+    private var routedEnds: Pair<Place, Place>? = null
 
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -782,17 +787,67 @@ class MainActivity : AppCompatActivity() {
             onError = { code -> clearRouteLines(); routeSheet.showError(start.name, end.name, code) },
         ) { root ->
             val result = RouteParse.parse(root)
+            val sameEnds = routedEnds == (start to end) && routeResult != null
+            val spot = routeSheet.spot
+            // 시각만 바꿔 다시 구했으면 고른 경로를 그대로 둔다.
+            val keep = selectedRoute?.takeIf { sameEnds && result.route(it) != null }
             routeResult = result
-            selectedRoute = result.recommended
+            routedEnds = start to end
+            selectedRoute = keep ?: result.recommended
             showSelectedRoute()
+            moveRouteSheet(RouteSheetState.afterRoutes(sameEnds, spot), fitCamera = !sameEnds)
         }
     }
 
-    /** Picks [kind] among the routes shown: its card is outlined and its line drawn on top. */
+    /**
+     * Picks [kind] among the routes shown: its card is outlined and its line
+     * drawn on top. The sheet folds to the pick's summary and the camera fits
+     * the pick in the map left above it.
+     */
     private fun selectRoute(kind: String) {
-        if (routeResult?.route(kind) == null || kind == selectedRoute) return
-        selectedRoute = kind
-        showSelectedRoute()
+        if (routeResult?.route(kind) == null) return
+        if (kind != selectedRoute) {
+            selectedRoute = kind
+            showSelectedRoute()
+        }
+        moveRouteSheet(RouteSheetState.afterSelect(), fitCamera = true)
+    }
+
+    private fun moveRouteSheet(to: SheetSpot, fitCamera: Boolean) {
+        routeSheet.moveTo(to) { sheetHeight -> if (fitCamera) fitSelectedRoute(sheetHeight) }
+    }
+
+    /**
+     * Moves the camera so the whole selected route shows between the search bar
+     * and the route sheet ([sheetHeight] px). Fitted flat: with the 3D tilt the
+     * far end would shrink toward the horizon and the padding would not hold.
+     * The 3D tilt comes back with navigation or once the route is cleared.
+     */
+    private fun fitSelectedRoute(sheetHeight: Int) {
+        val map = map ?: return
+        val route = routeResult?.route(selectedRoute) ?: return
+        if (navigating) return
+        val bounds = try {
+            LatLngBounds.Builder().includes(route.coordinates.map { LatLng(it.lat, it.lon) }).build()
+        } catch (e: RuntimeException) {
+            return // 한 점뿐인 경로
+        }
+        val d = resources.displayMetrics.density
+        val mapAt = IntArray(2).also { binding.mapView.getLocationOnScreen(it) }
+        val barAt = IntArray(2).also { binding.searchContainer.getLocationOnScreen(it) }
+        val padding = RouteCamera.padding(
+            screenHeight = binding.mapView.height,
+            topBarBottom = barAt[1] - mapAt[1] + binding.searchContainer.height,
+            sheetHeight = sheetHeight,
+            margin = (ROUTE_FIT_MARGIN_DP * d).toInt(),
+            minSpan = (ROUTE_FIT_MIN_SPAN_DP * d).toInt(),
+        )
+        map.animateCamera(
+            CameraUpdateFactory.newLatLngBounds(
+                bounds, map.cameraPosition.bearing, 0.0, padding.left, padding.top, padding.right, padding.bottom,
+            ),
+            600,
+        )
     }
 
     private fun showSelectedRoute() {
@@ -813,6 +868,7 @@ class MainActivity : AppCompatActivity() {
     private fun clearRouteLines() {
         routeResult = null
         selectedRoute = null
+        routedEnds = null
         layers?.routes?.clearRoutes()
         search.showRouteDestination(null)
     }
@@ -828,6 +884,8 @@ class MainActivity : AppCompatActivity() {
         clearRouteLines()
         showRouteEnds()
         routeSheet.hide()
+        // 경로를 맞추느라 평평하게 했던 지도를 3D 설정대로 되돌린다.
+        if (is3d) map?.animateCamera(CameraUpdateFactory.tiltTo(MapStyle.TILT_3D), 600)
     }
 
     private fun selectedDateTime(): String =
@@ -940,6 +998,8 @@ class MainActivity : AppCompatActivity() {
         private const val SELECTED_ZOOM = 17.5
         private const val SENSOR_TAP_DP = 14f
         private const val ROUTE_TAP_DP = 12f
+        private const val ROUTE_FIT_MARGIN_DP = 32f
+        private const val ROUTE_FIT_MIN_SPAN_DP = 120f
         private const val LOCATION_INTERVAL_MS = 5_000L
         private const val FELT_RADIUS_M = 10.0
         private const val NOW_TOLERANCE_MINUTES = 30
