@@ -27,7 +27,7 @@ class TimetableScreen(
     private val editor = EntryEditor(
         activity,
         buildings = { CampusBuildings.list },
-        onSave = { store.upsert(it); refresh() },
+        onSave = { store.upsertAll(it); refresh() },
         onDelete = { store.delete(it); refresh() },
     )
     private var importCall: Call? = null

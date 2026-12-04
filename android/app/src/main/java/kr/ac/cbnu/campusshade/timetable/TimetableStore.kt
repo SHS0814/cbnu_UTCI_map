@@ -24,7 +24,12 @@ class TimetableStore(context: Context) {
         }
     }
 
-    fun upsert(entry: Entry) = save(load().filterNot { it.id == entry.id } + entry)
+    fun upsert(entry: Entry) = upsertAll(listOf(entry))
+
+    fun upsertAll(entries: List<Entry>) {
+        val ids = entries.map { it.id }.toSet()
+        save(load().filterNot { it.id in ids } + entries)
+    }
 
     fun delete(id: String) = save(load().filterNot { it.id == id })
 

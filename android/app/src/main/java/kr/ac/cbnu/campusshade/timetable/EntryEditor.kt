@@ -18,13 +18,14 @@ import java.time.LocalDate
 
 /**
  * The add / edit dialog for one timetable entry. [onSave] gets the edited entry,
- * [onDelete] the id to delete. Places that match no building get '건물 선택',
+ * one per picked weekday for a weekly entry ([EntryDays.expand]), and [onDelete]
+ * the id to delete. Places that match no building get '건물 선택',
  * which opens the same building search the map uses.
  */
 class EntryEditor(
     private val activity: AppCompatActivity,
     private val buildings: () -> List<Building>,
-    private val onSave: (Entry) -> Unit,
+    private val onSave: (List<Entry>) -> Unit,
     private val onDelete: (String) -> Unit,
 ) {
     fun show(existing: Entry?, defaultDay: Int = LocalDate.now().dayOfWeek.value) {
@@ -114,23 +115,23 @@ class EntryEditor(
                 if (title.isEmpty()) { toast(R.string.entry_need_title); return@setOnClickListener }
                 if (end <= start) { toast(R.string.entry_need_time); return@setOnClickListener }
                 val once = b.entryRepeatGroup.checkedButtonId == R.id.entryOnce
-                val day = b.entryDays.findViewById<Chip>(b.entryDays.checkedChipId)?.tag as? Int ?: defaultDay
-                onSave(
-                    Entry(
-                        id = existing?.id ?: TimetableStore.newId(),
-                        title = title,
-                        kind = if (b.entryKindGroup.checkedButtonId == R.id.entryKindEvent) EntryKind.EVENT else EntryKind.CLASS,
-                        dayOfWeek = if (once) null else day,
-                        date = if (once) date else null,
-                        startMinute = start,
-                        endMinute = end,
-                        place = b.entryPlace.text.toString().trim(),
-                        buildingCode = buildingCode,
-                        source = existing?.source ?: EntrySource.MANUAL,
-                        note = b.entryNote.text.toString().trim().ifEmpty { null },
-                        buildingManual = buildingManual,
-                    )
+                val days = b.entryDays.checkedChipIds.mapNotNull { b.entryDays.findViewById<Chip>(it)?.tag as? Int }
+                    .ifEmpty { listOf(defaultDay) }
+                val edited = Entry(
+                    id = existing?.id ?: TimetableStore.newId(),
+                    title = title,
+                    kind = if (b.entryKindGroup.checkedButtonId == R.id.entryKindEvent) EntryKind.EVENT else EntryKind.CLASS,
+                    dayOfWeek = if (once) null else days.first(),
+                    date = if (once) date else null,
+                    startMinute = start,
+                    endMinute = end,
+                    place = b.entryPlace.text.toString().trim(),
+                    buildingCode = buildingCode,
+                    source = existing?.source ?: EntrySource.MANUAL,
+                    note = b.entryNote.text.toString().trim().ifEmpty { null },
+                    buildingManual = buildingManual,
                 )
+                onSave(if (once) listOf(edited) else EntryDays.expand(edited, days, existing?.dayOfWeek, TimetableStore::newId))
                 dialog.dismiss()
             }
         }
