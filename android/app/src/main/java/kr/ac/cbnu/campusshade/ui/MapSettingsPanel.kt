@@ -12,7 +12,7 @@ import kr.ac.cbnu.campusshade.databinding.ItemMapOptionBinding
 import kr.ac.cbnu.campusshade.databinding.SheetMapSettingsBinding
 
 /**
- * The map settings in the settings drawer: 3D/2D, satellite/plain base map,
+ * The map settings sheet ([MapSettingsDialog]): 3D/2D, satellite/plain base map,
  * heatmap/shadows, wind arrows and sensor sites, each a pair of picture cards.
  * Each choice is reported as the value the user picked; showing a value
  * changes the cards only.

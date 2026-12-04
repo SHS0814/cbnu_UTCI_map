@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 지도 위 다음 수업 카드 (NextClassCard): 검색창 아래에 붙어 몰입 모드에서 함께 숨는다.
-     누르면 그 건물로 길찾기, 오른쪽 화살표로 접고 편다. -->
+     누르면 그 건물로 길찾기, 오른쪽 화살표로 접고 편다. 오른쪽의 지도 설정 버튼은 비켜 둔다. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nextClassCard"
     style="@style/CampusShade.Card"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_marginStart="60dp"
+    android:layout_marginEnd="64dp"
     android:layout_marginTop="8dp"
     android:clickable="true"
     android:focusable="true"

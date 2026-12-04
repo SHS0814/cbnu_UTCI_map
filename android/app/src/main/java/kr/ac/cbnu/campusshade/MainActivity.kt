@@ -35,7 +35,7 @@ import kr.ac.cbnu.campusshade.ui.RouteColors
 import kr.ac.cbnu.campusshade.ui.RouteSheet
 import kr.ac.cbnu.campusshade.ui.SearchPanel
 import kr.ac.cbnu.campusshade.ui.SensorSheet
-import kr.ac.cbnu.campusshade.ui.SettingsDrawer
+import kr.ac.cbnu.campusshade.ui.MapSettingsDialog
 import kr.ac.cbnu.campusshade.ui.TimeCardLabel
 import kr.ac.cbnu.campusshade.ui.TimeSheet
 import kr.ac.cbnu.campusshade.ui.WeatherCard
@@ -69,9 +69,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var api: ApiClient
     private lateinit var settings: AppSettings
-    // 시각 선택은 바텀시트, 지도 설정은 왼쪽 설정 메뉴에 담는다. 한 번 만들어 두고 다시 연다.
+    // 시각 선택과 지도 설정은 바텀시트에 담는다. 한 번 만들어 두고 다시 연다.
     private lateinit var timeSheet: TimeSheet
-    private lateinit var settingsDrawer: SettingsDrawer
+    private lateinit var mapSettingsDialog: MapSettingsDialog
     private lateinit var mapSettings: MapSettingsPanel
     private lateinit var search: SearchPanel
     private lateinit var routeSheet: RouteSheet
@@ -176,8 +176,8 @@ class MainActivity : AppCompatActivity() {
         showSensors = settings.sensors
         api = ApiClient(this) { binding.statusText.text = it }
         timeSheet = TimeSheet(this, binding)
-        settingsDrawer = SettingsDrawer(this, binding)
-        mapSettings = settingsDrawer.mapSettings
+        mapSettingsDialog = MapSettingsDialog(this, binding.mapSettingsButton)
+        mapSettings = mapSettingsDialog.panel
         sensorSheet = SensorSheet(this)
         search = SearchPanel(this, binding)
         routeSheet = RouteSheet(this, binding)
@@ -280,7 +280,6 @@ class MainActivity : AppCompatActivity() {
         search.onClearRoute = { clearRoute() }
         search.onSelectionChanged = { open -> if (open) routeSheet.fold() else routeSheet.unfold() }
         binding.infoToggle.setOnClickListener { setBottomBarCollapsed(!settings.bottomBarCollapsed) }
-        settingsDrawer.onBottomBarCollapsedPicked = { if (it != settings.bottomBarCollapsed) setBottomBarCollapsed(it) }
         showBottomBarCollapsed(settings.bottomBarCollapsed)
         updateViewModeButton()
         updateLayerMode()
@@ -301,7 +300,6 @@ class MainActivity : AppCompatActivity() {
         binding.infoToggleLabel.visibility = if (collapsed) View.VISIBLE else View.GONE
         binding.infoToggleChevron.rotation = if (collapsed) 180f else 0f
         binding.infoToggle.contentDescription = getString(if (collapsed) R.string.info_expand else R.string.info_collapse)
-        settingsDrawer.showBottomBarCollapsed(collapsed)
     }
 
     private fun toggleViewMode() {
@@ -1172,6 +1170,7 @@ class MainActivity : AppCompatActivity() {
         timeSheet.dismiss()
         sensorSheet.dismiss()
         weatherCard.dismiss()
+        mapSettingsDialog.dismiss()
         feltHere.dispose()
         sensorScreen.dispose()
         timetable.dispose()

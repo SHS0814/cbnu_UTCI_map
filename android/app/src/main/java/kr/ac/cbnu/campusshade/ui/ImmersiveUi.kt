@@ -23,6 +23,7 @@ class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMain
         binding.searchContainer to Edge.TOP,
         binding.leftControls to Edge.LEFT,
         binding.rightControls to Edge.RIGHT,
+        binding.mapSettingsButton to Edge.RIGHT,
         binding.selectionCard to Edge.BOTTOM,
         binding.infoCard to Edge.BOTTOM,
         binding.routeSheetInclude.root to Edge.BOTTOM,

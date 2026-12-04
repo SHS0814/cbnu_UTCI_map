@@ -120,11 +120,7 @@
     <string name="weather_detail_wind_description">바람 %1$s, %2$s</string>
     <string name="weather_detail_cloud_description">운량 10분의 %1$s</string>
 
-    <!-- 왼쪽 설정 메뉴 -->
-    <string name="settings_open">설정 메뉴 열기</string>
-    <string name="settings_close">설정 메뉴 닫기</string>
-    <string name="settings_title">설정</string>
-    <string name="settings_screen">화면</string>
+    <!-- 센서 탭의 폰 수집 -->
     <string name="settings_bottom_bar_collapsed">아래 정보 바 접기</string>
     <string name="settings_sensors">센서 수집</string>
     <string name="settings_ble_collect">폰으로 센서 수집 (BLE)</string>
