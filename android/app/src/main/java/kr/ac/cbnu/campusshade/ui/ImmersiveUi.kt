@@ -56,7 +56,6 @@ class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMain
             view.animate().translationX(dx).translationY(dy).alpha(0f)
                 .setDuration(DURATION_MS).setInterpolator(INTERPOLATOR).start()
         }
-        binding.feltEdge.animate().alpha(0f).setDuration(DURATION_MS).start()
         binding.immersiveAttribution.visibility = View.VISIBLE
         binding.immersiveAttribution.animate().alpha(1f).setDuration(DURATION_MS).start()
         // 화면 밖으로 나간 컨트롤은 읽어 주기에서도 빼고, 남은 저작권 줄만 읽힌다.
@@ -73,7 +72,6 @@ class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMain
             view.animate().translationX(0f).translationY(0f).alpha(1f)
                 .setDuration(DURATION_MS).setInterpolator(INTERPOLATOR).start()
         }
-        binding.feltEdge.animate().alpha(1f).setDuration(DURATION_MS).start()
         binding.immersiveAttribution.animate().alpha(0f).setDuration(DURATION_MS)
             .withEndAction { if (!isHidden) binding.immersiveAttribution.visibility = View.GONE }
             .start()

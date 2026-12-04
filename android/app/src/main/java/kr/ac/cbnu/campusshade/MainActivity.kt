@@ -140,7 +140,7 @@ class MainActivity : AppCompatActivity() {
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
             if (granted.values.any { it }) {
-                if (navAfterPermission) startNavigation() else showMyLocation()
+                if (navAfterPermission) startNavigation() else { feltHere.requestFlash(); showMyLocation() }
             } else {
                 Toast.makeText(this, R.string.location_denied, Toast.LENGTH_LONG).show()
             }
@@ -578,6 +578,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (hasLocationPermission()) {
+            feltHere.requestFlash()
             showMyLocation()
         } else {
             locationPermissionRequest.launch(
@@ -1174,6 +1175,7 @@ class MainActivity : AppCompatActivity() {
         timeSheet.dismiss()
         sensorSheet.dismiss()
         weatherCard.dismiss()
+        feltHere.dispose()
         BleCollector.get(this).removeListener(bleListener)
         handler.removeCallbacksAndMessages(null)
         binding.mapView.onDestroy()

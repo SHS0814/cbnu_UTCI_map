@@ -19,7 +19,7 @@ import kotlin.random.Random
  * Tints only the screen edges by the felt temperature where you stand: frost
  * (white–sky blue with ice crystals) when cold, an orange–red glow when hot. The
  * middle of the map stays clear. Not clickable, so touches go to the map below.
- * Changes fade once; nothing moves while a stage holds.
+ * It only flashes briefly ([flash]); nothing moves while it shows.
  */
 class FeltEdgeView @JvmOverloads constructor(
     context: Context,
@@ -38,21 +38,18 @@ class FeltEdgeView @JvmOverloads constructor(
         setWillNotDraw(false)
     }
 
-    /** Shows [next], fading out the old stage and in the new one only when it changes. */
-    fun setStage(next: FeltStage) {
-        if (next == stage) return
+    /**
+     * Shows [next] once: fades in over [inMs], holds [holdMs], fades out over
+     * [outMs]. The '내 위치' button uses this; the edge never stays on.
+     */
+    fun flash(next: FeltStage, inMs: Long, holdMs: Long, outMs: Long) {
         animate().cancel()
-        if (!stage.hasEffect) {
-            stage = next
-            invalidate()
-            animate().alpha(1f).setDuration(FADE_MS).start()
-        } else {
-            animate().alpha(0f).setDuration(FADE_MS / 2).withEndAction {
-                stage = next
-                invalidate()
-                if (next.hasEffect) animate().alpha(1f).setDuration(FADE_MS / 2).start()
-            }.start()
-        }
+        stage = next
+        invalidate()
+        if (!next.hasEffect) { alpha = 0f; return }
+        animate().alpha(1f).setDuration(inMs).withEndAction {
+            animate().alpha(0f).setStartDelay(holdMs).setDuration(outMs).withEndAction { animate().setStartDelay(0) }.start()
+        }.start()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -153,7 +150,6 @@ class FeltEdgeView @JvmOverloads constructor(
     }
 
     companion object {
-        private const val FADE_MS = 500L
         private const val SEED = 20260113
         private const val CRYSTALS = 90
         private const val SPECKLES = 500
