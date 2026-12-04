@@ -25,6 +25,8 @@ data class SensorSite(
     val co2OkPct: Double? = null,
     /** The latest live reading (/api/sensors "reading"); null when the server has none. */
     val reading: SensorReading? = null,
+    /** The course sensor server's live value, fetched by the phone (LiveSensors); null when there is none. */
+    val live: LiveSensor? = null,
 )
 
 /**
