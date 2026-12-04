@@ -25,6 +25,8 @@ object TimetableJson {
                     .put("source", e.source.name)
                     .putOpt("note", e.note)
                     .put("buildingManual", e.buildingManual)
+                    .putOpt("lat", e.lat)
+                    .putOpt("lon", e.lon)
             )
         }
         return JSONObject().put("version", VERSION).put("entries", array).toString()
@@ -40,6 +42,10 @@ object TimetableJson {
         val day = if (o.has("day") && !o.isNull("day")) o.getInt("day") else null
         val date = o.optString("date").takeIf { it.isNotEmpty() && !o.isNull("date") }?.let(LocalDate::parse)
         if ((day == null) == (date == null)) return null
+        // 예전 파일에는 lat·lon이 없다. 둘 다 있을 때만 쓴다.
+        val lat = if (o.has("lat") && !o.isNull("lat")) o.getDouble("lat") else null
+        val lon = if (o.has("lon") && !o.isNull("lon")) o.getDouble("lon") else null
+        val point = if (lat != null && lon != null) lat to lon else null
         return Entry(
             id = o.getString("id"),
             title = o.getString("title"),
@@ -53,6 +59,8 @@ object TimetableJson {
             source = EntrySource.valueOf(o.optString("source", EntrySource.MANUAL.name)),
             note = o.optString("note").takeIf { it.isNotEmpty() && !o.isNull("note") },
             buildingManual = o.optBoolean("buildingManual", false),
+            lat = point?.first,
+            lon = point?.second,
         )
     }
 }

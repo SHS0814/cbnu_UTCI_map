@@ -13,7 +13,9 @@ enum class EntrySource { IMPORTED, MANUAL }
  * 7 = Sunday, as java.time) or happens once on [date]; exactly one of the two is set.
  * [startMinute] and [endMinute] are minutes since midnight. [buildingCode] is the
  * building's number such as "N13" (or its name when it has none); [buildingManual]
- * is true when the user picked it, so a re-import keeps it.
+ * is true when the user picked it, so a re-import keeps it. [lat] and [lon] are a
+ * point picked on the map ('지도에서 고르기'): the building's own point, or a spot
+ * with no building (then [buildingCode] is null); both or neither are set.
  */
 data class Entry(
     val id: String,
@@ -28,6 +30,8 @@ data class Entry(
     val source: EntrySource = EntrySource.MANUAL,
     val note: String? = null,
     val buildingManual: Boolean = false,
+    val lat: Double? = null,
+    val lon: Double? = null,
 ) {
     /** The weekday it falls on: [dayOfWeek], or [date]'s. */
     val weekday: Int get() = dayOfWeek ?: date?.dayOfWeek?.value ?: 1

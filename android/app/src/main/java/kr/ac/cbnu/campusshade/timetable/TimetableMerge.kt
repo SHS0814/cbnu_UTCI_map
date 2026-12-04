@@ -5,7 +5,7 @@ object TimetableMerge {
     /**
      * [current] with every imported entry replaced by [imported]. Manual entries
      * stay. An imported entry that matches an old one by title, weekday and start
-     * keeps the old id, and the old building when the user picked it by hand.
+     * keeps the old id, and the old building and map point when the user picked them by hand.
      */
     fun reimport(current: List<Entry>, imported: List<Entry>): List<Entry> {
         val oldImported = current.filter { it.source == EntrySource.IMPORTED }.associateBy(::key)
@@ -17,6 +17,8 @@ object TimetableMerge {
                 source = EntrySource.IMPORTED,
                 buildingCode = if (old.buildingManual) old.buildingCode else new.buildingCode,
                 buildingManual = old.buildingManual,
+                lat = if (old.buildingManual) old.lat else new.lat,
+                lon = if (old.buildingManual) old.lon else new.lon,
             )
         }
         return manual + merged
