@@ -11,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import kr.ac.cbnu.campusshade.Building
+import kr.ac.cbnu.campusshade.Place
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.databinding.ViewNextClassBinding
@@ -24,8 +25,9 @@ import kotlin.math.roundToInt
  * box. It sits inside the search
  * container, so immersive mode hides it with the search box. Shown only when a
  * timetable exists and something starts within 3 h (or started ≤ 10 min ago).
- * Tapping it asks [onRouteTo] for a walk to that building; the ˅ folds it to
- * just the time.
+ * Tapping it asks [onRouteTo] for a walk to that building, or to the spot
+ * picked on the map for it ([NextClass.destination]); the ˅ folds it to just
+ * the time.
  *
  * [myLocation] is the last known position, or null; [openTimetable] opens the
  * 시간표 tab (for an entry without a building).
@@ -35,7 +37,7 @@ class NextClassCard(
     private val main: ActivityMainBinding,
     private val myLocation: () -> Location?,
     private val openTimetable: () -> Unit,
-    private val onRouteTo: (Building) -> Unit,
+    private val onRouteTo: (Place) -> Unit,
 ) : DefaultLifecycleObserver {
     private val card = ViewNextClassBinding.inflate(activity.layoutInflater, main.searchContainer, false)
     private val store = TimetableStore(activity)
@@ -45,7 +47,7 @@ class NextClassCard(
         override fun run() { refresh(); handler.postDelayed(this, TICK_MS) }
     }
     private var entries: List<Entry> = emptyList()
-    private var shownBuilding: Building? = null
+    private var shown: NextClass.Destination? = null
     // 경로 응답에서 받은 걸어서 걸리는 시간: 그 건물 위치 → 분
     private var routeMinutes: Pair<LatLng, Int>? = null
     private var collapsed: Boolean = prefs.getBoolean(KEY_COLLAPSED, false)
@@ -105,19 +107,21 @@ class NextClassCard(
     fun refresh() {
         val pick = if (entries.isEmpty()) null else NextClass.pick(entries, LocalDateTime.now(SEOUL))
         if (pick == null) {
-            shownBuilding = null
+            shown = null
             wantsVisible = false
             updateVisibility()
             return
         }
-        val building = buildingOf(pick.entry)
-        shownBuilding = building
+        val destination = NextClass.destination(pick.entry, buildings, activity.getString(R.string.next_class_point))
+        shown = destination
+        val building = destination?.building
         val placeName = building?.let { if (it.number == null) it.name else "${it.name} (${it.number})" }
+            ?: destination?.name
             ?: pick.entry.place.takeIf { it.isNotBlank() }
         val text = if (collapsed) {
             NextClass.label(pick, null, null, null)
         } else {
-            val point = building?.let { LatLng(it.latitude, it.longitude) }
+            val point = destination?.let { LatLng(it.lat, it.lon) }
             val walk = routeMinutes?.takeIf { point != null && it.first.distanceTo(point) < SAME_PLACE_M }?.second
             val estimate = if (walk == null && point != null) myLocation()?.let { here ->
                 NextClass.estimateMinutes(LatLng(here.latitude, here.longitude).distanceTo(point))
@@ -131,17 +135,14 @@ class NextClassCard(
         updateVisibility()
     }
 
-    private fun buildingOf(entry: Entry): Building? =
-        RoomMatcher.find(entry.buildingCode, buildings) ?: RoomMatcher.match(entry.place, buildings)
-
     private fun routeToShown() {
-        val building = shownBuilding
-        if (building == null) {
+        val destination = shown
+        if (destination == null) {
             Toast.makeText(activity, R.string.next_class_no_building, Toast.LENGTH_SHORT).show()
             openTimetable()
             return
         }
-        onRouteTo(building)
+        onRouteTo(Place(destination.name, LatLng(destination.lat, destination.lon)))
     }
 
     private fun updateVisibility() {

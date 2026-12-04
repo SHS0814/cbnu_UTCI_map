@@ -189,7 +189,7 @@ class MainActivity : AppCompatActivity() {
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
         tabs = MainTabsUi(this, binding)
-        nextClass = NextClassCard(this, binding, { myLocation }, { tabs.select(MainTab.TIMETABLE) }) { building -> routeToClass(building) }
+        nextClass = NextClassCard(this, binding, { myLocation }, { tabs.select(MainTab.TIMETABLE) }) { place -> routeToClass(place) }
         timetable = TimetableScreen(this, binding.timetableScreen) { nextClass.reload() }
         sensorScreen = SensorScreen(this, binding.sensorScreen, settings, bleToggle) { site -> showSensorOnMap(site) }
         tabs.onTabChanged = { tab ->
@@ -521,12 +521,14 @@ class MainActivity : AppCompatActivity() {
         onRouteEndsChanged()
     }
 
-    // 다음 수업 카드: 내 위치에서 그 건물까지. 위치를 모르면 출발지를 고르게 한다.
-    private fun routeToClass(building: Building) {
+    // 다음 수업 카드: 내 위치에서 그 건물(또는 지도에서 고른 곳)까지. 위치를 모르면 출발지를 고르게 한다.
+    private fun routeToClass(place: Place) {
         immersive.show()
         routeStart = myLocation?.let { Place(getString(R.string.next_class_my_location), LatLng(it.latitude, it.longitude)) }
         if (routeStart == null) Toast.makeText(this, R.string.next_class_pick_start, Toast.LENGTH_LONG).show()
-        useBuildingAsRouteEnd(building, start = false)
+        routeEnd = place
+        search.hideSelection()
+        onRouteEndsChanged()
     }
 
     private fun pickRoutePoint(point: LatLng) {

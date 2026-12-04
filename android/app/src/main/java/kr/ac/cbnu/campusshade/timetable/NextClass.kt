@@ -1,5 +1,6 @@
 package kr.ac.cbnu.campusshade.timetable
 
+import kr.ac.cbnu.campusshade.Building
 import java.time.LocalDateTime
 import kotlin.math.ceil
 
@@ -13,6 +14,25 @@ object NextClass {
     const val WALK_METERS_PER_MINUTE = 72.0
 
     data class Pick(val entry: Entry, val inProgress: Boolean)
+
+    /**
+     * Where the card's route goes: a campus [building], or a spot picked on the
+     * map ([building] null) called [name].
+     */
+    data class Destination(val building: Building?, val name: String, val lat: Double, val lon: Double)
+
+    /**
+     * [entry]'s destination: its building, else its map-picked point (named by the
+     * place text, or [pointName] when there is none), else the building its place
+     * text names. Null when it has none of them.
+     */
+    fun destination(entry: Entry, buildings: List<Building>, pointName: String): Destination? {
+        RoomMatcher.find(entry.buildingCode, buildings)?.let { return Destination(it, it.label, it.latitude, it.longitude) }
+        if (entry.lat != null && entry.lon != null) {
+            return Destination(null, entry.place.trim().ifEmpty { pointName }, entry.lat, entry.lon)
+        }
+        return RoomMatcher.match(entry.place, buildings)?.let { Destination(it, it.label, it.latitude, it.longitude) }
+    }
 
     /**
      * Today's entry to go to at [now]: one that started at most [IN_PROGRESS_MINUTES]
