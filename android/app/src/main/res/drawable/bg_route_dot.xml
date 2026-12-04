@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 경로 카드의 색 점: 지도에서 그 경로 선의 색 (RouteSheet가 backgroundTint로 칠한다). 흰 테두리로 흰 카드에서도 또렷하게. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#FFFFFF" />
+</shape>

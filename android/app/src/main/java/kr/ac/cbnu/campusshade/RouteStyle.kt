@@ -19,9 +19,23 @@ object RouteStyle {
     const val LINE_OPACITY = 0.9f
     /** Half-transparent white casing, so the base map shows through around the line. */
     const val CASING_COLOR = 0xB3FFFFFF.toInt()
-    /** Routes not selected: thinner and fainter grey dashes. */
-    const val OTHER_WIDTH_SCALE = 0.75f
-    const val OTHER_OPACITY = 0.7f
+    /** Routes not selected: solid in their own colour, thinner and fainter. */
+    const val OTHER_WIDTH_SCALE = 0.7f
+    const val OTHER_OPACITY = 0.55f
+
+    /**
+     * A route's own colour, the same on its line and its card's dot: shortest
+     * blue, balanced purple, the 그늘길 cyan, and the 햇볕길 (coolest when it is
+     * cold, [mode] cold) magenta. Unknown kinds are shortest blue.
+     */
+    fun colorOf(kind: String, mode: String): Int = when (kind) {
+        RoutePlan.BALANCED -> MapStyle.routeBalancedColor
+        RoutePlan.COOLEST -> if (mode == RouteSummary.MODE_COLD) MapStyle.routeSunnyColor else MapStyle.routeCoolestColor
+        else -> MapStyle.routeShortestColor
+    }
+
+    /** "#2563EB" for a feature property MapLibre reads as a colour. */
+    fun hex(color: Int): String = "#%06X".format(color and 0xFFFFFF)
 
     /** The width MapLibre draws at [zoom] for exponential [stops] (clamped outside them). */
     fun widthAt(stops: List<Pair<Float, Float>>, zoom: Float, base: Float = WIDTH_BASE): Float {

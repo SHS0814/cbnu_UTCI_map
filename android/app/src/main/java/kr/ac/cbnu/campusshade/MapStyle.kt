@@ -20,16 +20,20 @@ object MapStyle {
     const val ROUTE_LAYER = "walk-routes-line"
     const val ROUTE_POINT_SOURCE = "walk-route-ends"
     const val ROUTE_POINT_LAYER = "walk-route-ends-circle"
-    // 고른 경로는 남색에 햇빛 구간만 주황, 나머지 경로는 회색 점선 (경로 시트의 막대와 같은 색)
+    // 경로마다 제 색(경로 카드의 색 점과 같은 색, RouteStyle.colorOf)의 실선: 고른 경로는 위에 진하게,
+    // 햇빛 구간만 주황 (경로 시트의 막대와 같은 색), 나머지는 가늘고 옅게.
     const val ROUTE_OTHER_LAYER = "walk-routes-other"
     const val ROUTE_SUN_SOURCE = "walk-routes-sun"
     const val ROUTE_SUN_LAYER = "walk-routes-sun-line"
     const val ROUTE_BUBBLE_SOURCE = "walk-routes-bubble"
     const val ROUTE_BUBBLE_LAYER = "walk-routes-bubble-symbol"
     const val ROUTE_BUBBLE_IMAGE = "walk-routes-bubble-image"
-    val routeSelectedColor: Int = Color.rgb(30, 58, 138)
+    // 위성사진(어두운 녹색·회색) 위에서도 보이고, 햇빛 주황·출발 초록·도착 빨강과 겹치지 않는 색
+    const val routeShortestColor: Int = 0xFF2563EB.toInt() // 파랑
+    const val routeBalancedColor: Int = 0xFF9333EA.toInt() // 보라
+    const val routeCoolestColor: Int = 0xFF06B6D4.toInt() // 청록 (그늘길)
+    const val routeSunnyColor: Int = 0xFFDB2777.toInt() // 자홍 (추울 때의 햇볕길)
     val routeSunColor: Int = Color.rgb(245, 158, 11)
-    val routeOtherColor: Int = Color.rgb(100, 116, 139)
     val routeStartColor: Int = Color.rgb(22, 163, 74)
     val routeEndColor: Int = Color.rgb(220, 38, 38)
     const val SENSOR_SOURCE = "campus-sensors"

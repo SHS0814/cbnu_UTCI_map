@@ -1,5 +1,6 @@
 package kr.ac.cbnu.campusshade.ui
 
+import android.content.res.ColorStateList
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -12,6 +13,7 @@ import kr.ac.cbnu.campusshade.BarPart
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.RoutePlan
 import kr.ac.cbnu.campusshade.RouteResult
+import kr.ac.cbnu.campusshade.RouteStyle
 import kr.ac.cbnu.campusshade.RouteSummary
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.databinding.ItemRouteOptionBinding
@@ -103,6 +105,8 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
                 val isSelected = route.kind == selected
                 val name = RoutePlan.name(route.kind, route.mode)
                 card.routeOptionName.text = name
+                val lineColor = RouteStyle.colorOf(route.kind, route.mode)
+                card.routeOptionDot.backgroundTintList = ColorStateList.valueOf(lineColor)
                 card.routeOptionBadge.visibility = if (route.kind == result.recommended) View.VISIBLE else View.GONE
                 card.routeOptionMinutes.text = RoutePlan.minutes(route)
                 card.routeOptionDistance.text = RoutePlan.distance(route.lengthM)
@@ -119,7 +123,7 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
                 card.routeOptionDiff.setTextColor(dotColor)
                 card.routeOptionBar.setParts(RoutePlan.bar(route))
                 card.routeOptionCard.setCardBackgroundColor(if (isSelected) 0xFFFFFFFF.toInt() else 0xFFF3F4F6.toInt())
-                card.routeOptionCard.strokeColor = RouteColors.NAVY
+                card.routeOptionCard.strokeColor = lineColor
                 card.routeOptionCard.strokeWidth = if (isSelected) (2 * density).toInt() else 0
                 card.routeOptionCard.isSelected = isSelected
                 card.routeOptionCard.contentDescription = listOfNotNull(

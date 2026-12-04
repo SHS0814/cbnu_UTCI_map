@@ -76,4 +76,30 @@ class RouteStyleTest {
         assertNotNull(RouteStyle.pinTouchDistance(500f, tipY, 500f, headY, d))
         assertTrue(tipY - headY > RouteStyle.PIN_HEAD_RADIUS_DP * d)
     }
+
+    @Test fun eachRouteHasItsOwnColour() {
+        val colours = listOf(
+            RouteStyle.colorOf(RoutePlan.SHORTEST, RouteSummary.MODE_HEAT),
+            RouteStyle.colorOf(RoutePlan.BALANCED, RouteSummary.MODE_HEAT),
+            RouteStyle.colorOf(RoutePlan.COOLEST, RouteSummary.MODE_HEAT),
+            RouteStyle.colorOf(RoutePlan.COOLEST, RouteSummary.MODE_COLD),
+        )
+        assertEquals(4, colours.toSet().size)
+        assertEquals(MapStyle.routeCoolestColor, colours[2])
+        // 추울 때의 coolest는 햇볕길이라 자홍
+        assertEquals(MapStyle.routeSunnyColor, colours[3])
+        // 같은 경로는 모드가 달라도 같은 색 (카드 점과 선이 늘 맞게)
+        assertEquals(colours[0], RouteStyle.colorOf(RoutePlan.SHORTEST, RouteSummary.MODE_COLD))
+        assertEquals(colours[1], RouteStyle.colorOf(RoutePlan.BALANCED, RouteSummary.MODE_NONE))
+        assertEquals(MapStyle.routeShortestColor, RouteStyle.colorOf("unknown", RouteSummary.MODE_NONE))
+    }
+
+    @Test fun otherRoutesAreFaintAndThinner() {
+        assertEquals(0.55f, RouteStyle.OTHER_OPACITY, 0.001f)
+        assertTrue(RouteStyle.OTHER_WIDTH_SCALE < 1f)
+    }
+
+    @Test fun hexDropsAlpha() {
+        assertEquals("#2563EB", RouteStyle.hex(MapStyle.routeShortestColor))
+    }
 }

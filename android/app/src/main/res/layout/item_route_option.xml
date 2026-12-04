@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 경로 시트의 경로 카드 하나 (RouteSheet가 채운다): 이름·추천, 분·거리, 햇빛(그늘)·차이, 시간 막대.
-     고른 카드는 흰 바탕에 남색 테두리, 나머지는 연회색 바탕. -->
+<!-- 경로 시트의 경로 카드 하나 (RouteSheet가 채운다): 색 점·이름·추천, 분·거리, 햇빛(그늘)·차이, 시간 막대.
+     색 점은 지도의 그 경로 선 색. 고른 카드는 흰 바탕에 그 색 테두리, 나머지는 연회색 바탕. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/routeOptionCard"
@@ -24,6 +24,13 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
+
+            <View
+                android:id="@+id/routeOptionDot"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_marginEnd="7dp"
+                android:background="@drawable/bg_route_dot" />
 
             <TextView
                 android:id="@+id/routeOptionName"
