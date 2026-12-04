@@ -14,13 +14,15 @@ import kr.ac.cbnu.campusshade.BuildingSearch
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.databinding.DialogBuildingPickerBinding
 import kr.ac.cbnu.campusshade.databinding.DialogTimetableEntryBinding
+import org.maplibre.android.geometry.LatLng
 import java.time.LocalDate
 
 /**
  * The add / edit dialog for one timetable entry. [onSave] gets the edited entry,
  * one per picked weekday for a weekly entry ([EntryDays.expand]), and [onDelete]
  * the id to delete. Places that match no building get '건물 선택',
- * which opens the same building search the map uses.
+ * which opens the same building search the map uses, or '지도에서 고르기'
+ * ([PlacePicker]) for a building or any spot on the map.
  */
 class EntryEditor(
     private val activity: AppCompatActivity,
@@ -34,9 +36,13 @@ class EntryEditor(
         var end = existing?.endMinute ?: (10 * 60 + 15)
         var date: LocalDate = existing?.date ?: LocalDate.now()
         // 저장된 건물이 없으면 장소로 다시 맞춰 본다 (가져올 때 건물 목록이 없었을 수 있다).
+        // 손으로 고른 곳(지도에서 고른 건물 밖의 점 포함)은 그대로 둔다.
         var buildingCode = existing?.buildingCode
-            ?: existing?.place?.let { RoomMatcher.match(it, buildings()) }?.let(RoomMatcher::codeOf)
+            ?: existing?.takeUnless { it.buildingManual }?.place?.let { RoomMatcher.match(it, buildings()) }?.let(RoomMatcher::codeOf)
         var buildingManual = existing?.buildingManual ?: false
+        // 지도에서 고른 곳: 건물이면 그 건물 위치, 건물이 아니면 그 점 (buildingCode 없음)
+        var lat = existing?.lat
+        var lon = existing?.lon
 
         b.entryTitle.setText(existing?.title.orEmpty())
         b.entryPlace.setText(existing?.place.orEmpty())
@@ -68,7 +74,8 @@ class EntryEditor(
         }
         fun showBuilding() {
             val building = RoomMatcher.find(buildingCode, buildings())
-            b.entryBuilding.text = building?.label ?: buildingCode ?: activity.getString(R.string.entry_pick_building)
+            b.entryBuilding.text = building?.label ?: buildingCode
+                ?: activity.getString(if (lat != null && lon != null) R.string.entry_map_point else R.string.entry_pick_building)
         }
         showDate(); showTimes(); showBuilding()
 
@@ -96,8 +103,20 @@ class EntryEditor(
             pickBuilding { picked ->
                 buildingCode = picked?.let(RoomMatcher::codeOf)
                 buildingManual = picked != null
+                lat = null; lon = null
                 showBuilding()
             }
+        }
+        b.entryBuildingMap.setOnClickListener {
+            val here = RoomMatcher.find(buildingCode, buildings())?.let { LatLng(it.latitude, it.longitude) }
+                ?: if (lat != null && lon != null) LatLng(lat!!, lon!!) else null
+            PlacePicker(activity, here) { picked, point ->
+                buildingCode = picked?.let(RoomMatcher::codeOf)
+                buildingManual = true
+                lat = picked?.latitude ?: point.latitude
+                lon = picked?.longitude ?: point.longitude
+                showBuilding()
+            }.show()
         }
 
         val builder = AlertDialog.Builder(activity)
@@ -130,6 +149,8 @@ class EntryEditor(
                     source = existing?.source ?: EntrySource.MANUAL,
                     note = b.entryNote.text.toString().trim().ifEmpty { null },
                     buildingManual = buildingManual,
+                    lat = lat?.takeIf { lon != null },
+                    lon = lon?.takeIf { lat != null },
                 )
                 onSave(if (once) listOf(edited) else EntryDays.expand(edited, days, existing?.dayOfWeek, TimetableStore::newId))
                 dialog.dismiss()

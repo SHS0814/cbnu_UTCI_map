@@ -1,8 +1,13 @@
 package kr.ac.cbnu.campusshade
 
 import android.graphics.Color
+import org.maplibre.android.geometry.LatLng
 
 object MapStyle {
+    // 처음 열 때의 캠퍼스 화면 (지도 탭과 시간표의 '지도에서 고르기')
+    val CAMPUS_CENTER = LatLng(36.6282, 127.4567)
+    const val CAMPUS_ZOOM = 16.2
+
     const val BASE_STYLE_URL = "https://tiles.openfreemap.org/styles/bright"
     const val BUILDING_SOURCE = "campus-buildings"
     const val BUILDING_LAYER = "campus-buildings-extrusion"

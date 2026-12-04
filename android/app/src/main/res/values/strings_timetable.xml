@@ -42,6 +42,12 @@
     <string name="entry_imported_note">에브리타임에서 가져온 수업이에요. 다시 가져오면 건물을 뺀 내용은 새로 덮어써요.</string>
     <string name="building_picker_title">건물 선택</string>
     <string name="building_picker_none">건물 없음</string>
+    <string name="entry_pick_on_map">지도에서 고르기</string>
+    <string name="entry_map_point">지도에서 고른 위치</string>
+    <string name="place_picker_point">선택한 위치</string>
+    <string name="place_picker_hint">지도를 움직이거나 눌러 핀을 옮기세요.</string>
+    <string name="place_picker_confirm">이 위치로</string>
+    <string name="next_class_point">지정 위치</string>
     <string name="buildings_loading">건물 목록을 불러오는 중이에요.</string>
 
     <string name="next_class_collapse">다음 수업 카드 접기</string>

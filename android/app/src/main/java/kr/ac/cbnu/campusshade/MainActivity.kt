@@ -23,6 +23,7 @@ import kr.ac.cbnu.campusshade.ble.BleCollectToggle
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
+import kr.ac.cbnu.campusshade.timetable.CampusBuildings
 import kr.ac.cbnu.campusshade.timetable.NextClassCard
 import kr.ac.cbnu.campusshade.timetable.TimetableScreen
 import kr.ac.cbnu.campusshade.ui.MainTabsUi
@@ -209,8 +210,8 @@ class MainActivity : AppCompatActivity() {
         binding.mapView.getMapAsync { mapLibreMap ->
             map = mapLibreMap
             mapLibreMap.cameraPosition = CameraPosition.Builder()
-                .target(CAMPUS_CENTER)
-                .zoom(16.2)
+                .target(MapStyle.CAMPUS_CENTER)
+                .zoom(MapStyle.CAMPUS_ZOOM)
                 .tilt(if (is3d) MapStyle.TILT_3D else 0.0)
                 .build()
             // 나침반은 직접 그린 버튼을 쓰고, 저작권 표시는 아래 카드에 모아 둔다.
@@ -728,6 +729,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestBuildings() {
         api.fetchJson(api.url("api/buildings").build(), null) { root ->
+            CampusBuildings.geoJson = root.toString()
             layers?.buildings?.show(root.toString())
             search.buildings = Places.buildings(root)
             nextClass.buildings = search.buildings
@@ -1077,8 +1079,8 @@ class MainActivity : AppCompatActivity() {
         microclimateCall?.cancel()
         val url = api.url("api/shadows")
             .addQueryParameter("datetime", selectedDateTime())
-            .addQueryParameter("lat", CAMPUS_CENTER.latitude.toString())
-            .addQueryParameter("lon", CAMPUS_CENTER.longitude.toString())
+            .addQueryParameter("lat", MapStyle.CAMPUS_CENTER.latitude.toString())
+            .addQueryParameter("lon", MapStyle.CAMPUS_CENTER.longitude.toString())
             .build()
         shadowCall = api.fetchJson(url, shadowCall) { root ->
             layers?.shadows?.show(root.getJSONObject("shadows").toString())
@@ -1157,7 +1159,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         // APP-01: same point as the backend's settings.campus_latitude/longitude.
-        private val CAMPUS_CENTER = LatLng(36.6282, 127.4567)
         private val SEOUL_ZONE = ZoneId.of("Asia/Seoul")
         private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")
         private const val SELECTED_ZOOM = 17.5
