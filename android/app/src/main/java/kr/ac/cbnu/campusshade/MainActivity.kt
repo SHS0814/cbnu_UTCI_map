@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,6 +47,7 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.engine.LocationEngineCallback
 import org.maplibre.android.location.engine.LocationEngineRequest
@@ -114,7 +116,11 @@ class MainActivity : AppCompatActivity() {
     private var locationUpdatesOn = false
     private val locationCallback = object : LocationEngineCallback<LocationEngineResult> {
         override fun onSuccess(result: LocationEngineResult?) {
-            result?.lastLocation?.let { myLocation = it; updateFeltHere() }
+            result?.lastLocation?.let {
+                myLocation = it
+                updateFeltHere()
+                if (navigating) onNavLocation(it)
+            }
         }
         override fun onFailure(exception: Exception) = Unit
     }
@@ -126,11 +132,15 @@ class MainActivity : AppCompatActivity() {
     // 받은 경로들과 그중 고른 것 (처음에는 추천 경로)
     private var routeResult: RouteResult? = null
     private var selectedRoute: String? = null
+    // 지금 보이는 경로들을 구한 출발·도착 (시각만 바꿔 다시 구한 것인지 알려고)
+    // 안내 중 (아래 '안내' 부분)
+    private var navigating = false
+    private var routedEnds: Pair<Place, Place>? = null
 
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
             if (granted.values.any { it }) {
-                showMyLocation()
+                if (navAfterPermission) startNavigation() else showMyLocation()
             } else {
                 Toast.makeText(this, R.string.location_denied, Toast.LENGTH_LONG).show()
             }
@@ -183,6 +193,8 @@ class MainActivity : AppCompatActivity() {
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
         nextClass = NextClassCard(this, binding, { myLocation }) { building -> routeToClass(building) }
+        // 몰입 모드보다 나중에 등록해 뒤로 가기를 먼저 받는다: 안내 중이면 안내를 끝낸다.
+        onBackPressedDispatcher.addCallback(this, navBack)
         configureBleCollect()
 
         setToCurrentTime(requestImmediately = false)
@@ -202,7 +214,11 @@ class MainActivity : AppCompatActivity() {
             mapLibreMap.uiSettings.isLogoEnabled = false
             mapLibreMap.uiSettings.isAttributionEnabled = false
             // 숨김 중에 길게 눌러 고르면 경로 안내가 보이도록 UI를 다시 꺼낸다.
-            mapLibreMap.addOnMapLongClickListener { point -> immersive.show(); search.hideResults(); pickRoutePoint(point); true }
+            mapLibreMap.addOnMapLongClickListener { point ->
+                // 안내 중에는 출발·도착을 바꾸지 않는다.
+                if (!navigating) { immersive.show(); search.hideResults(); pickRoutePoint(point) }
+                true
+            }
             mapLibreMap.addOnMapClickListener { point -> onMapTapped(point) }
             configurePinDragging(mapLibreMap)
             mapLibreMap.addOnCameraMoveListener { updateCompass() }
@@ -256,6 +272,9 @@ class MainActivity : AppCompatActivity() {
         binding.myLocationButton.setOnClickListener { onMyLocationClicked() }
         routeSheet.onClear = { clearRoute() }
         routeSheet.onSelect = { kind -> selectRoute(kind) }
+        routeSheet.onStartNavigation = { startNavigation() }
+        binding.navEndButton.setOnClickListener { endNavigation() }
+        binding.navRerouteButton.setOnClickListener { reroute() }
         search.onClearRoute = { clearRoute() }
         search.onSelectionChanged = { open -> if (open) routeSheet.fold() else routeSheet.unfold() }
         binding.infoToggle.setOnClickListener { setBottomBarCollapsed(!settings.bottomBarCollapsed) }
@@ -445,7 +464,7 @@ class MainActivity : AppCompatActivity() {
             else -> TapTarget.EMPTY
         }
         val selectionOpen = binding.selectionCard.visibility == View.VISIBLE
-        when (Immersive.onMapTap(immersive.isHidden, search.isShowingResults, selectionOpen, target)) {
+        when (Immersive.onMapTap(immersive.isHidden, search.isShowingResults, selectionOpen, target, navigating)) {
             MapTapAction.CLOSE_SEARCH_RESULTS -> search.hideResults()
             MapTapAction.CLOSE_SELECTION -> search.hideSelection()
             MapTapAction.OPEN_SENSOR -> sensorSheet.show(sensor ?: return true)
@@ -553,6 +572,11 @@ class MainActivity : AppCompatActivity() {
     // ---- 내 위치 ----
 
     private fun onMyLocationClicked() {
+        if (navigating) {
+            // 지도를 움직여 따라가기가 풀렸으면 다시 따라간다.
+            followWhileNavigating()
+            return
+        }
         if (hasLocationPermission()) {
             showMyLocation()
         } else {
@@ -593,10 +617,12 @@ class MainActivity : AppCompatActivity() {
     private fun startLocationUpdates() {
         if (locationUpdatesOn || !hasLocationPermission()) return
         val engine = map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.locationEngine ?: return
+        // 안내 중에는 1초마다, 평소에는 5초마다
+        val interval = if (navigating) NAV_LOCATION_INTERVAL_MS else LOCATION_INTERVAL_MS
         engine.requestLocationUpdates(
-            LocationEngineRequest.Builder(LOCATION_INTERVAL_MS)
+            LocationEngineRequest.Builder(interval)
                 .setPriority(LocationEngineRequest.PRIORITY_HIGH_ACCURACY)
-                .setFastestInterval(LOCATION_INTERVAL_MS / 2)
+                .setFastestInterval(interval / 2)
                 .build(),
             locationCallback,
             Looper.getMainLooper(),
@@ -779,7 +805,7 @@ class MainActivity : AppCompatActivity() {
         val start = routeStart ?: return
         val end = routeEnd ?: return
         if (mapStyle == null) return
-        routeSheet.showLoading(start.name, end.name)
+        if (!navigating) routeSheet.showLoading(start.name, end.name)
         val url = api.url("api/route")
             .addQueryParameter("from_lat", start.point.latitude.toString())
             .addQueryParameter("from_lon", start.point.longitude.toString())
@@ -791,20 +817,87 @@ class MainActivity : AppCompatActivity() {
             url,
             routeCall,
             reportErrors = false,
-            onError = { code -> clearRouteLines(); routeSheet.showError(start.name, end.name, code) },
+            onError = { code ->
+                if (navigating) {
+                    // 안내 중에는 지금 경로로 계속 가고, 배너에서 다시 찾게 한다.
+                    showNavMessage(getString(R.string.nav_reroute_failed), reroute = true)
+                } else {
+                    clearRouteLines()
+                    routeSheet.showError(start.name, end.name, code)
+                }
+            },
         ) { root ->
             val result = RouteParse.parse(root)
+            if (navigating) {
+                onNavRouteFound(result, start to end)
+                return@fetchJson
+            }
+            val sameEnds = routedEnds == (start to end) && routeResult != null
+            val spot = routeSheet.spot
+            // 시각만 바꿔 다시 구했으면 고른 경로를 그대로 둔다.
+            val keep = selectedRoute?.takeIf { sameEnds && result.route(it) != null }
             routeResult = result
-            selectedRoute = result.recommended
+            routedEnds = start to end
+            selectedRoute = keep ?: result.recommended
             showSelectedRoute()
+            moveRouteSheet(RouteSheetState.afterRoutes(sameEnds, spot), fitCamera = !sameEnds)
         }
     }
 
-    /** Picks [kind] among the routes shown: its card is outlined and its line drawn on top. */
+    /**
+     * Picks [kind] among the routes shown: its card is outlined and its line
+     * drawn on top. The sheet folds to the pick's summary and the camera fits
+     * the pick in the map left above it.
+     */
     private fun selectRoute(kind: String) {
-        if (routeResult?.route(kind) == null || kind == selectedRoute) return
-        selectedRoute = kind
-        showSelectedRoute()
+        if (routeResult?.route(kind) == null) return
+        if (kind != selectedRoute) {
+            selectedRoute = kind
+            showSelectedRoute()
+        }
+        moveRouteSheet(RouteSheetState.afterSelect(), fitCamera = true)
+    }
+
+    private fun moveRouteSheet(to: SheetSpot, fitCamera: Boolean) {
+        routeSheet.moveTo(to) { sheetHeight -> if (fitCamera) fitSelectedRoute(sheetHeight) }
+    }
+
+    /**
+     * Moves the camera so the whole selected route shows between the search bar
+     * and the route sheet ([sheetHeight] px), or the weather and time cards when
+     * they stand above the folded sheet. Fitted flat: with the 3D tilt the
+     * far end would shrink toward the horizon and the padding would not hold.
+     * The 3D tilt comes back with navigation or once the route is cleared.
+     */
+    private fun fitSelectedRoute(sheetHeight: Int) {
+        val map = map ?: return
+        val route = routeResult?.route(selectedRoute) ?: return
+        if (navigating) return
+        val bounds = try {
+            LatLngBounds.Builder().includes(route.coordinates.map { LatLng(it.lat, it.lon) }).build()
+        } catch (e: RuntimeException) {
+            return // 한 점뿐인 경로
+        }
+        val d = resources.displayMetrics.density
+        val mapAt = IntArray(2).also { binding.mapView.getLocationOnScreen(it) }
+        val barAt = IntArray(2).also { binding.searchContainer.getLocationOnScreen(it) }
+        // 접힌 시트 위로 날씨·시각 카드가 떠 있으면 그 위까지만 쓴다 (몰입 모드로 치웠으면 시트만).
+        val controlsTop = listOf(binding.leftControls, binding.rightControls)
+            .minOf { v -> IntArray(2).also { v.getLocationOnScreen(it) }[1] - mapAt[1] }
+        val controlsHeight = if (immersive.isHidden) 0 else binding.mapView.height - controlsTop
+        val padding = RouteCamera.padding(
+            screenHeight = binding.mapView.height,
+            topBarBottom = barAt[1] - mapAt[1] + binding.searchContainer.height,
+            sheetHeight = maxOf(sheetHeight, controlsHeight),
+            margin = (ROUTE_FIT_MARGIN_DP * d).toInt(),
+            minSpan = (ROUTE_FIT_MIN_SPAN_DP * d).toInt(),
+        )
+        map.animateCamera(
+            CameraUpdateFactory.newLatLngBounds(
+                bounds, map.cameraPosition.bearing, 0.0, padding.left, padding.top, padding.right, padding.bottom,
+            ),
+            600,
+        )
     }
 
     private fun showSelectedRoute() {
@@ -822,10 +915,155 @@ class MainActivity : AppCompatActivity() {
         nextClass.showRoute(end.point, chosen?.walkMinutes)
     }
 
+    // ---- 안내 ----
+
+    private var navRoute: RouteOption? = null
+    private var navTurns: List<Turn> = emptyList()
+    // 경로 위 진행 거리: 뒤로 튀지 않게 다음 계산에 넘긴다.
+    private var navAlong: Double? = null
+    private var navArrived = false
+    // 위치가 없을 때 건 따라가기는 확대·기울기를 건너뛰므로, 첫 위치가 오면 다시 건다.
+    private var navCameraPending = false
+    // 위치 권한을 받으면 바로 안내를 시작한다.
+    private var navAfterPermission = false
+    private val navBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = endNavigation()
+    }
+    private val endNavAfterArrival = Runnable { endNavigation() }
+
+    /**
+     * '안내 시작': follows the walker along the selected route with a banner
+     * (next bend, remaining distance and time, 안내 끝), the camera tracking
+     * the GPS heading and location every second. The route sheet and search
+     * bar step aside, and a tap on the map no longer hides the UI.
+     */
+    private fun startNavigation() {
+        val route = routeResult?.route(selectedRoute) ?: return
+        if (!hasLocationPermission()) {
+            navAfterPermission = true
+            Toast.makeText(this, R.string.nav_need_location, Toast.LENGTH_SHORT).show()
+            locationPermissionRequest.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+            return
+        }
+        navAfterPermission = false
+        if (!activateLocation()) {
+            Toast.makeText(this, R.string.location_searching, Toast.LENGTH_SHORT).show()
+            return
+        }
+        navigating = true
+        navBack.isEnabled = true
+        immersive.show()
+        search.hideResults()
+        search.hideSelection()
+        routeSheet.hide()
+        binding.searchContainer.visibility = View.INVISIBLE
+        binding.navBanner.visibility = View.VISIBLE
+        followRoute(route)
+        // 1초마다 위치를 받도록 다시 건다.
+        stopLocationUpdates()
+        startLocationUpdates()
+        map?.locationComponent?.renderMode = RenderMode.GPS
+        followWhileNavigating()
+        val here = myLocation
+        if (here != null) onNavLocation(here) else showNavMessage(getString(R.string.nav_finding), reroute = false)
+    }
+
+    private fun followRoute(route: RouteOption) {
+        navRoute = route
+        navTurns = Navigation.turns(route.coordinates)
+        navAlong = null
+        navArrived = false
+        // 안내 중에는 가는 경로만 그린다.
+        layers?.routes?.showRoutes(listOf(route), route.kind, null)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun followWhileNavigating() {
+        val component = map?.locationComponent?.takeIf { it.isLocationComponentActivated } ?: return
+        navCameraPending = component.lastKnownLocation == null
+        component.setCameraMode(
+            CameraMode.TRACKING_GPS, 750, NAV_ZOOM, null, if (is3d) MapStyle.TILT_3D else 0.0, null,
+        )
+    }
+
+    private fun onNavLocation(location: Location) {
+        val route = navRoute ?: return
+        if (navArrived) return
+        if (navCameraPending) handler.post { if (navigating) followWhileNavigating() }
+        val state = Navigation.state(
+            route.coordinates, navTurns, route.walkMinutes, LngLat(location.longitude, location.latitude), navAlong,
+        )
+        if (!state.offRoute) navAlong = state.alongM
+        binding.navInstruction.text = Navigation.instruction(state)
+        binding.navRemaining.text = if (state.arrived) "" else Navigation.remainingText(state)
+        binding.navRerouteButton.visibility = if (state.offRoute) View.VISIBLE else View.GONE
+        if (state.arrived) {
+            navArrived = true
+            handler.postDelayed(endNavAfterArrival, ARRIVED_SHOWN_MS)
+        }
+    }
+
+    private fun showNavMessage(text: String, reroute: Boolean) {
+        binding.navInstruction.text = text
+        binding.navRemaining.text = ""
+        binding.navRerouteButton.visibility = if (reroute) View.VISIBLE else View.GONE
+    }
+
+    /** '다시 찾기': a new route from where the walker is now to the same end. */
+    private fun reroute() {
+        val here = myLocation ?: run {
+            showNavMessage(getString(R.string.nav_finding), reroute = false)
+            return
+        }
+        routeStart = Place(getString(R.string.nav_my_location), LatLng(here.latitude, here.longitude))
+        showRouteEnds()
+        showNavMessage(getString(R.string.nav_rerouting), reroute = false)
+        requestRoute()
+    }
+
+    // 안내 중에 새 경로가 오면 같은 종류(없으면 추천)로 이어서 안내한다.
+    private fun onNavRouteFound(result: RouteResult, ends: Pair<Place, Place>) {
+        val kind = navRoute?.kind?.takeIf { result.route(it) != null } ?: result.recommended
+        val route = result.route(kind)
+        if (route == null) {
+            showNavMessage(getString(R.string.nav_reroute_failed), reroute = true)
+            return
+        }
+        routeResult = result
+        routedEnds = ends
+        selectedRoute = kind
+        followRoute(route)
+        myLocation?.let { onNavLocation(it) }
+    }
+
+    /** '안내 끝', back, or 4 s after arriving: the map, search bar and route sheet come back. */
+    private fun endNavigation() {
+        handler.removeCallbacks(endNavAfterArrival)
+        if (!navigating) return
+        navigating = false
+        navBack.isEnabled = false
+        navRoute = null
+        binding.navBanner.visibility = View.GONE
+        binding.searchContainer.visibility = View.VISIBLE
+        map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.let {
+            it.cameraMode = CameraMode.NONE
+            it.renderMode = RenderMode.COMPASS
+        }
+        stopLocationUpdates()
+        startLocationUpdates()
+        if (routeResult != null) {
+            showSelectedRoute()
+            moveRouteSheet(SheetSpot.COLLAPSED, fitCamera = true)
+        }
+    }
+
     /** No route lines, e.g. with only one end chosen or after an error. */
     private fun clearRouteLines() {
         routeResult = null
         selectedRoute = null
+        routedEnds = null
         layers?.routes?.clearRoutes()
         search.showRouteDestination(null)
     }
@@ -841,6 +1079,8 @@ class MainActivity : AppCompatActivity() {
         clearRouteLines()
         showRouteEnds()
         routeSheet.hide()
+        // 경로를 맞추느라 평평하게 했던 지도를 3D 설정대로 되돌린다.
+        if (is3d) map?.animateCamera(CameraUpdateFactory.tiltTo(MapStyle.TILT_3D), 600)
     }
 
     private fun selectedDateTime(): String =
@@ -953,7 +1193,12 @@ class MainActivity : AppCompatActivity() {
         private const val SELECTED_ZOOM = 17.5
         private const val SENSOR_TAP_DP = 14f
         private const val ROUTE_TAP_DP = 12f
+        private const val ROUTE_FIT_MARGIN_DP = 32f
+        private const val ROUTE_FIT_MIN_SPAN_DP = 120f
         private const val LOCATION_INTERVAL_MS = 5_000L
+        private const val NAV_LOCATION_INTERVAL_MS = 1_000L
+        private const val NAV_ZOOM = 18.0
+        private const val ARRIVED_SHOWN_MS = 4_000L
         private const val FELT_RADIUS_M = 10.0
         private const val NOW_TOLERANCE_MINUTES = 30
         // APP-05: the time of day runs 00:00–23:59 (the slider's 0–24 h; sheet_time.xml max 1439).
