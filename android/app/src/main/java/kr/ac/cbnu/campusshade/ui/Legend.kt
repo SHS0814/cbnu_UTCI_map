@@ -10,8 +10,7 @@ import kr.ac.cbnu.campusshade.databinding.SheetWeatherBinding
 
 /**
  * The map legend inside the "현재 날씨" sheet: with the heatmap, the UTCI stress
- * bands in the heatmap's colours; with shadows only the map's status (sun
- * altitude) and wind lines, which MainActivity fills.
+ * bands in the heatmap's colours; with shadows only the title.
  */
 class Legend(private val sheet: SheetWeatherBinding) {
     init {

@@ -288,12 +288,11 @@ class MainActivity : AppCompatActivity() {
         updateSensors()
     }
 
-    // 아래 정보 바가 없으니 서버 오류·관측 전 같은 문제는 날씨 창의 상태 줄과 짧은 알림으로 알린다.
+    // 아래 정보 바가 없으니 서버 오류·관측 전 같은 문제는 짧은 알림으로 알린다.
     // 같은 문구는 다시 띄우지 않는다.
     private var lastProblem: String? = null
 
     private fun showProblem(text: String) {
-        weatherCard.sheet.statusText.text = text
         if (text != lastProblem) Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
         lastProblem = text
     }
@@ -359,7 +358,6 @@ class MainActivity : AppCompatActivity() {
         } else {
             windCall?.cancel()
             layers?.wind?.clear()
-            weatherCard.sheet.windText.visibility = View.GONE
         }
     }
 
@@ -686,29 +684,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestWind() {
         if (mapStyle == null || !showWind) return
-        weatherCard.sheet.windText.visibility = View.VISIBLE
-        weatherCard.sheet.windText.text = getString(R.string.wind_loading)
         val url = api.url("api/wind").addQueryParameter("datetime", selectedDateTime()).build()
         windCall = api.fetchJson(
             url,
             windCall,
-            onError = { code ->
-                layers?.wind?.clear()
-                weatherCard.sheet.windText.text = if (code == null) getString(R.string.network_error, "")
-                else if (code == 404) getString(R.string.wind_unavailable) else getString(R.string.http_error, code)
-            },
+            onError = { layers?.wind?.clear() },
             reportErrors = false,
         ) { root ->
             if (!showWind) return@fetchJson
             layers?.wind?.show(root.toString())
-            val wind = root.getJSONObject("wind")
-            val speed = wind.optDouble("asos_speed_ms", 0.0)
-            val direction = wind.optDouble("direction_deg", Double.NaN)
-            weatherCard.sheet.windText.text = when {
-                direction.isNaN() -> getString(R.string.wind_calm)
-                wind.optBoolean("wind_field") -> getString(R.string.wind_field, WindDirection.name(direction), speed)
-                else -> getString(R.string.wind_uniform, WindDirection.name(direction), speed)
-            }
         }
     }
 
@@ -1091,7 +1075,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestShadows() {
         microclimateCall?.cancel()
-        weatherCard.sheet.statusText.text = getString(R.string.loading_shadows)
         val url = api.url("api/shadows")
             .addQueryParameter("datetime", selectedDateTime())
             .addQueryParameter("lat", CAMPUS_CENTER.latitude.toString())
@@ -1099,14 +1082,11 @@ class MainActivity : AppCompatActivity() {
             .build()
         shadowCall = api.fetchJson(url, shadowCall) { root ->
             layers?.shadows?.show(root.getJSONObject("shadows").toString())
-            val altitude = root.getJSONObject("solar").getDouble("altitude")
-            weatherCard.sheet.statusText.text = getString(R.string.solar_altitude, altitude)
         }
     }
 
     private fun requestMicroclimate() {
         shadowCall?.cancel()
-        weatherCard.sheet.statusText.text = getString(R.string.loading_microclimate)
         val forNow = isNow()
         val url = api.url("api/microclimate")
             .addQueryParameter("datetime", selectedDateTime())
@@ -1128,22 +1108,6 @@ class MainActivity : AppCompatActivity() {
             val observedAt = OffsetDateTime.parse(weather.getString("observed_at"))
                 .atZoneSameInstant(SEOUL_ZONE).toLocalDateTime()
             updateDataDateLabel(observedAt)
-            val summary = root.getJSONObject("summary")
-            val airTemp = weather.getDouble("air_temp_c")
-            val sunUp = root.getJSONObject("solar").getDouble("altitude") > 0
-            val values = if (sunUp) {
-                getString(
-                    R.string.utci_summary,
-                    airTemp,
-                    summary.getDouble("utci_min"),
-                    summary.getDouble("utci_max"),
-                    summary.getDouble("utci_mean"),
-                )
-            } else {
-                getString(R.string.utci_night, airTemp, summary.getDouble("utci_mean"))
-            }
-            // USE-01: values always carry "추정치" and the observation they rest on.
-            weatherCard.sheet.statusText.text = getString(R.string.estimate_observed, values, observedAt.format(OBSERVED))
             lastProblem = null
         }
     }
@@ -1194,7 +1158,6 @@ class MainActivity : AppCompatActivity() {
         private val CAMPUS_CENTER = LatLng(36.6282, 127.4567)
         private val SEOUL_ZONE = ZoneId.of("Asia/Seoul")
         private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")
-        private val OBSERVED = DateTimeFormatter.ofPattern("M/d HH:mm")
         private const val SELECTED_ZOOM = 17.5
         private const val SENSOR_TAP_DP = 14f
         private const val ROUTE_TAP_DP = 12f

@@ -144,11 +144,6 @@ class WeatherCard(
             R.string.weather_detail_cloud_description,
             WeatherDetail.cloudTenths(o.cloudFraction)?.toString() ?: WeatherDetail.UNKNOWN,
         )
-
-        sheet.weatherSource.text = listOfNotNull(
-            WeatherDetail.source(o.station, o.observedAt)?.let { "ⓘ $it" },
-            activity.getString(R.string.weather_detail_basis),
-        ).joinToString("\n")
     }
 
     private companion object {

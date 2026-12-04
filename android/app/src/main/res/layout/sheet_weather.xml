@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 현재 날씨 바텀시트 (WeatherCard): 손잡이, 제목과 관측 시각, 지금 하늘색 배너(기온·하늘 상태·해/달),
-     습도·바람·운량 카드, 지도 범례(체감온도 색 띠·지도 상태), 맨 아래 관측소와 추정 근거. 늘 '현재' 관측만 보여 준다. -->
+     습도·바람·운량 카드, 맨 아래 체감온도 범례(색 띠). 늘 '현재' 관측만 보여 준다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -259,7 +259,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 지도 범례 (예전 지도 위 범례 칩): 체감온도 색 띠와 고른 시각의 지도 상태·바람 (Legend) -->
+    <!-- 체감온도 범례 (예전 지도 위 범례 칩, Legend). 그 아래 글은 두지 않는다. -->
     <TextView
         android:id="@+id/legendTitle"
         android:layout_width="match_parent"
@@ -278,30 +278,4 @@
         android:background="@drawable/bg_weather_metric"
         android:clipToOutline="true"
         android:orientation="horizontal" />
-
-    <TextView
-        android:id="@+id/statusText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
-
-    <TextView
-        android:id="@+id/windText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/text_primary"
-        android:textSize="12sp"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/weatherSource"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:lineSpacingExtra="2dp"
-        android:textColor="@color/text_hint"
-        android:textSize="11sp" />
 </LinearLayout>
