@@ -819,7 +819,8 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Moves the camera so the whole selected route shows between the search bar
-     * and the route sheet ([sheetHeight] px). Fitted flat: with the 3D tilt the
+     * and the route sheet ([sheetHeight] px), or the weather and time cards when
+     * they stand above the folded sheet. Fitted flat: with the 3D tilt the
      * far end would shrink toward the horizon and the padding would not hold.
      * The 3D tilt comes back with navigation or once the route is cleared.
      */
@@ -835,10 +836,14 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val mapAt = IntArray(2).also { binding.mapView.getLocationOnScreen(it) }
         val barAt = IntArray(2).also { binding.searchContainer.getLocationOnScreen(it) }
+        // 접힌 시트 위로 날씨·시각 카드가 떠 있으면 그 위까지만 쓴다 (몰입 모드로 치웠으면 시트만).
+        val controlsTop = listOf(binding.leftControls, binding.rightControls)
+            .minOf { v -> IntArray(2).also { v.getLocationOnScreen(it) }[1] - mapAt[1] }
+        val controlsHeight = if (immersive.isHidden) 0 else binding.mapView.height - controlsTop
         val padding = RouteCamera.padding(
             screenHeight = binding.mapView.height,
             topBarBottom = barAt[1] - mapAt[1] + binding.searchContainer.height,
-            sheetHeight = sheetHeight,
+            sheetHeight = maxOf(sheetHeight, controlsHeight),
             margin = (ROUTE_FIT_MARGIN_DP * d).toInt(),
             minSpan = (ROUTE_FIT_MIN_SPAN_DP * d).toInt(),
         )

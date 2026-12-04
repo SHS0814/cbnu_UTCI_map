@@ -82,6 +82,11 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             navBarInset = bars.bottom
             view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, (16 * density).toInt() + bars.bottom)
+            // 요약도 내비게이션 바까지 덮어야 밑의 카드가 비치지 않는다.
+            sheet.routePeek.setPadding(
+                sheet.routePeek.paddingLeft, sheet.routePeek.paddingTop, sheet.routePeek.paddingRight,
+                (12 * density).toInt() + bars.bottom,
+            )
             updatePeekHeight()
             insets
         }
@@ -124,8 +129,8 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
         if (target.height == 0) return
         val bottom = IntArray(2).also { target.getLocationInWindow(it) }[1] + target.height -
             IntArray(2).also { root.getLocationInWindow(it) }[1] - root.translationY.toInt()
-        val extra = if (hasRoutes) 0 else (12 * density).toInt()
-        val peek = bottom + extra + navBarInset
+        // 요약은 내비게이션 바만큼의 여백을 이미 품고 있다.
+        val peek = if (hasRoutes) bottom else bottom + (12 * density).toInt() + navBarInset
         if (peek > 0 && peek != behavior.peekHeight) behavior.peekHeight = peek
     }
 
