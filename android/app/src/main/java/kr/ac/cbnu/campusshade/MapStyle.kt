@@ -58,6 +58,8 @@ object MapStyle {
 
     // 환경 센서 위치: 히트맵의 따뜻한 색과 겹치지 않는 남색 점
     val sensorColor: Int = Color.rgb(37, 99, 235)
+    /** A sensor label whose live value is an old one (fresh=false). */
+    val sensorStaleColor: Int = Color.rgb(154, 160, 166)
     const val SENSOR_RADIUS = 7f
     const val SENSOR_STROKE_WIDTH = 2f
     // 기본 지도(openfreemap bright)에 있는 글꼴이어야 라벨이 그려진다.

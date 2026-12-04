@@ -42,6 +42,17 @@
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 
+        <!-- 센서 서버 실시간 값 (LiveSensorClient): 정수 기온 안내 또는 연결 안 됨 한 줄. 아직 모르면 숨김. -->
+        <TextView
+            android:id="@+id/campusSensorsLiveNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="2dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/campusSensorsList"
             android:layout_width="match_parent"

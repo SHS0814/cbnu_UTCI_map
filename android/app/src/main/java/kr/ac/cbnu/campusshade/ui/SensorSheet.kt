@@ -16,9 +16,17 @@ class SensorSheet(private val activity: AppCompatActivity) {
 
     fun show(site: SensorSite) {
         sheet.sensorTitle.text = site.name
-        fillInfoRows(sheet.sensorReadingRows, SensorInfo.readingRows(site.reading))
-        sheet.sensorReadingNote.text =
-            SensorInfo.readingNote(site.reading) ?: activity.getString(R.string.sensor_readings_pending)
+        val live = site.live
+        if (live != null) {
+            // 폰이 센서 서버에서 직접 받은 실시간 값 (LiveSensors). 지난 값은 흐리게.
+            fillInfoRows(sheet.sensorReadingRows, SensorInfo.liveRows(live))
+            sheet.sensorReadingNote.text = SensorInfo.LIVE_NOTE
+        } else {
+            fillInfoRows(sheet.sensorReadingRows, SensorInfo.readingRows(site.reading))
+            sheet.sensorReadingNote.text =
+                SensorInfo.readingNote(site.reading) ?: activity.getString(R.string.sensor_readings_pending)
+        }
+        sheet.sensorReadingRows.alpha = if (SensorInfo.isStale(site)) STALE_ALPHA else 1f
         fillInfoRows(sheet.sensorSiteRows, SensorInfo.siteRows(site))
         dialog.show()
     }
@@ -32,5 +40,9 @@ class SensorSheet(private val activity: AppCompatActivity) {
             row.infoLabel.text = label
             row.infoValue.text = value
         }
+    }
+
+    private companion object {
+        const val STALE_ALPHA = 0.5f
     }
 }

@@ -1,5 +1,8 @@
 package kr.ac.cbnu.campusshade.ui
 
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -17,7 +20,8 @@ import kr.ac.cbnu.campusshade.ble.BleStatusText
 import kr.ac.cbnu.campusshade.databinding.ScreenSensorsBinding
 
 /**
- * The 센서 tab: the campus sensors (/api/sensors; a tap shows one on the map),
+ * The 센서 tab: the campus sensors (/api/sensors with the sensor server's live
+ * values the phone fetched, LiveSensors; a tap shows one on the map),
  * collecting campus sensor readings with the phone over BLE (switch, status,
  * the counters the old debug screen showed, the sensors heard nearby), and the
  * map and data sources in full.
@@ -85,9 +89,14 @@ class SensorScreen(
         )
         val density = activity.resources.displayMetrics.density
         val pad = (20 * density).toInt()
+        val stale = ContextCompat.getColor(activity, R.color.text_hint)
         sites.orEmpty().sortedBy { it.name }.forEach { site ->
             val row = TextView(activity).apply {
-                text = "${site.name}\n${SensorInfo.listLine(site)}"
+                // 지난 값(fresh=false)은 아래 줄만 흐리게.
+                val line = SensorInfo.listLine(site)
+                text = SpannableString("${site.name}\n$line").apply {
+                    if (SensorInfo.isStale(site)) setSpan(ForegroundColorSpan(stale), length - line.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 gravity = Gravity.CENTER_VERTICAL
                 minHeight = (52 * density).toInt()
                 setPadding(pad, (6 * density).toInt(), pad, (6 * density).toInt())
@@ -98,6 +107,20 @@ class SensorScreen(
             }
             list.addView(row, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
+    }
+
+    /**
+     * The line about the sensor server's live values: [failed] when the last
+     * fetch failed (off campus Wi-Fi), else the whole-degree note once there are
+     * live values; hidden before the first answer.
+     */
+    fun showLiveStatus(failed: Boolean, hasLive: Boolean) {
+        val note = binding.campusSensorsLiveNote
+        when {
+            failed -> note.setText(R.string.sensors_live_offline)
+            hasLive -> note.setText(R.string.sensors_live_note)
+        }
+        note.visibility = if (failed || hasLive) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     fun dispose() = collector.removeListener(listener)

@@ -8,7 +8,12 @@ import kr.ac.cbnu.campusshade.SensorInfo
 import kr.ac.cbnu.campusshade.SensorSite
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.coalesce
+import org.maplibre.android.style.expressions.Expression.color
+import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
+import org.maplibre.android.style.expressions.Expression.literal
+import org.maplibre.android.style.expressions.Expression.switchCase
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
@@ -27,7 +32,7 @@ import org.maplibre.android.style.layers.PropertyFactory.textSize
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
-/** Campus sensor sites (/api/sensors) over every other layer and label, so nothing hides them. */
+/** Campus sensor sites (/api/sensors, live values from LiveSensors) over every other layer and label, so nothing hides them. */
 class SensorLayer(private val style: Style) {
     init {
         style.addSource(GeoJsonSource(MapStyle.SENSOR_SOURCE, EMPTY_FEATURE_COLLECTION))
@@ -42,10 +47,12 @@ class SensorLayer(private val style: Style) {
         )
         style.addLayer(
             SymbolLayer(MapStyle.SENSOR_LABEL_LAYER, MapStyle.SENSOR_SOURCE).withProperties(
-                textField(get("sensor")),
+                // "sensor 07\n15° · CO₂ 400 · 3분 전" when the phone has a live value (LiveSensors.geoJson).
+                textField(coalesce(get("label"), get("sensor"))),
                 textFont(MapStyle.labelFont),
                 textSize(12f),
-                textColor(MapStyle.sensorColor),
+                // 지난 값(fresh=false)은 회색으로.
+                textColor(switchCase(eq(get("stale"), literal(true)), color(MapStyle.sensorStaleColor), color(MapStyle.sensorColor))),
                 textHaloColor(Color.WHITE),
                 textHaloWidth(1.5f),
                 textAnchor(Property.TEXT_ANCHOR_TOP),

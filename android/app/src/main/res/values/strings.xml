@@ -138,6 +138,8 @@
     <string name="sensors_campus_loading">센서 목록을 불러오는 중…</string>
     <string name="sensors_campus_note">누르면 지도에서 그 센서를 보여 줘요.</string>
     <string name="sensors_campus_empty">센서 목록을 불러오지 못했어요.</string>
+    <string name="sensors_live_note">실시간 기온은 센서 서버 값이라 1°C 단위(정수)예요.</string>
+    <string name="sensors_live_offline">센서 서버는 학교 와이파이에서만 연결돼요 · 실시간 값 없음</string>
     <string name="sensors_nearby">주변에서 받은 센서</string>
     <string name="sensors_nearby_none">아직 받은 센서가 없어요. 수집을 켜고 센서 가까이 가 보세요.</string>
     <string name="sensors_sender">이 폰의 보낸이 ID: %1$s</string>

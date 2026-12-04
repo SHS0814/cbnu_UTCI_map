@@ -122,4 +122,20 @@ class SensorInfoTest {
         val site = SensorSite("s1", "s1", 1.0, 2.0, reading = SensorReading(9.66, OffsetDateTime.parse("2026-11-24T05:00:00Z"), fresh = false))
         assertEquals("추정 9.7°C · 11/24 14:00 (지난 값)", SensorInfo.listLine(site))
     }
+
+    @Test fun liveValueWinsInTheListAndSheet() {
+        val now = java.time.LocalDateTime.of(2026, 12, 4, 12, 20)
+        val fresh = LiveSensor("sensor 01", 1.0, 2.0, 15, 400, now.minusMinutes(3), fresh = true, mode = "direct")
+        val site = SensorInfo.parse("sensor 01", properties, 36.6, 127.4)!!.copy(live = fresh)
+        assertEquals("15° · CO₂ 400 · 3분 전", SensorInfo.listLine(site, now))
+        assertEquals(listOf("기온" to "15°", "CO₂" to "400 ppm", "측정 시각" to "3분 전"), SensorInfo.liveRows(fresh, now))
+        assertFalse(SensorInfo.isStale(site))
+
+        val old = fresh.copy(fresh = false, time = java.time.LocalDateTime.of(2026, 11, 11, 11, 23))
+        val staleSite = site.copy(live = old)
+        assertEquals("15° · CO₂ 400 · 11/11 11:23 (지난 값)", SensorInfo.listLine(staleSite, now))
+        assertEquals("11/11 11:23 (지난 값)", SensorInfo.liveRows(old, now).last().second)
+        assertEquals(true, SensorInfo.isStale(staleSite))
+        assertFalse(SensorInfo.isStale(site.copy(live = null)))
+    }
 }

@@ -1,6 +1,7 @@
 package kr.ac.cbnu.campusshade
 
 import java.text.NumberFormat
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -127,13 +128,32 @@ object SensorInfo {
         return "$how 맑은 낮에는 1~2°C 높게 나올 수 있어요."
     }
 
-    /** The sensor tab's line under a site's name: "추정 23.4°C · 12/04 14:20", "최근 값 없음". */
-    fun listLine(site: SensorSite): String {
+    /**
+     * The sensor tab's line under a site's name: the live value "15° · CO₂ 400 · 3분 전"
+     * when the phone got one, else "추정 23.4°C · 12/04 14:20" or "최근 값 없음".
+     */
+    fun listLine(site: SensorSite, now: LocalDateTime = LocalDateTime.now(SEOUL)): String {
+        site.live?.let { live -> return LiveSensors.line(live, now) + if (live.fresh) "" else " (지난 값)" }
         val reading = site.reading ?: return "최근 값 없음"
         val measured = reading.measuredAt?.atZoneSameInstant(SEOUL)?.format(MONTH_DAY_TIME)
         return listOfNotNull("추정 ${celsius(reading.tempC)}", measured?.let { if (reading.fresh) it else "$it (지난 값)" })
             .joinToString(" · ")
     }
+
+    /** True when the site's live value is an old one (the sensor server's fresh=false): shown greyed. */
+    fun isStale(site: SensorSite): Boolean = site.live?.fresh == false
+
+    /** The sheet's rows for a live value from the sensor server. */
+    fun liveRows(live: LiveSensor, now: LocalDateTime = LocalDateTime.now(SEOUL)): List<Pair<String, String>> {
+        val time = LiveSensors.ago(live.time, now) ?: PLACEHOLDER
+        return listOf(
+            "기온" to (live.tempC?.let { "$it°" } ?: PLACEHOLDER),
+            "CO₂" to (live.co2?.let { "$it ppm" } ?: PLACEHOLDER),
+            "측정 시각" to if (live.fresh) time else "$time (지난 값)",
+        )
+    }
+
+    const val LIVE_NOTE = "센서 서버의 실시간 값이에요. 기온은 1°C 단위(정수)로만 와요."
 
     private fun celsius(value: Double): String = "%.1f°C".format(Locale.ROOT, value)
 
