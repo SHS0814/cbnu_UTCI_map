@@ -8,6 +8,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+<!-- 탭 셋(지도 | 시간표 | 센서)이 한 화면에 겹쳐 있고, 지도는 늘 아래에 살아 있다 (MainTabsUi). -->
+<FrameLayout
+    android:id="@+id/appContent"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
 <FrameLayout
     android:id="@+id/mapScreen"
     android:layout_width="match_parent"
@@ -666,6 +672,28 @@
             android:id="@+id/routeSheetInclude"
             layout="@layout/sheet_route" />
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
+</FrameLayout>
+
+    <include
+        android:id="@+id/timetableScreen"
+        layout="@layout/screen_timetable" />
+
+    <include
+        android:id="@+id/sensorScreen"
+        layout="@layout/screen_sensors" />
+
+    <!-- 맨 아래 탭. 내비게이션 바만큼의 아래 여백은 스스로 준다. 몰입 모드에서는 아래로 숨는다 (ImmersiveUi). -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/card_background"
+        android:elevation="12dp"
+        app:itemIconTint="@color/tab_item"
+        app:itemTextColor="@color/tab_item"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/bottom_tabs" />
 </FrameLayout>
 
     <include

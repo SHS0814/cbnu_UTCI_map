@@ -115,4 +115,11 @@ class SensorInfoTest {
         val text = rows.joinToString { "${it.first} ${it.second}" }
         assertFalse(text, Regex("팀|[Tt]eam").containsMatchIn(text))
     }
+
+    @Test
+    fun sensorTabLine() {
+        assertEquals("최근 값 없음", SensorInfo.listLine(SensorSite("s1", "s1", 1.0, 2.0)))
+        val site = SensorSite("s1", "s1", 1.0, 2.0, reading = SensorReading(9.66, OffsetDateTime.parse("2026-11-24T05:00:00Z"), fresh = false))
+        assertEquals("추정 9.7°C · 11/24 14:00 (지난 값)", SensorInfo.listLine(site))
+    }
 }

@@ -11,8 +11,7 @@ import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 
 /**
  * The settings menu that slides in from the left (≡ at the top left): the
- * map settings cards, folding the bottom bar, and collecting campus sensor
- * readings over BLE with its current status.
+ * map settings cards and folding the bottom bar.
  */
 class SettingsDrawer(activity: AppCompatActivity, binding: ActivityMainBinding) {
     private val drawer: DrawerLayout = binding.drawer
@@ -20,7 +19,6 @@ class SettingsDrawer(activity: AppCompatActivity, binding: ActivityMainBinding) 
     val mapSettings = MapSettingsPanel(content.mapSettingsPanel)
 
     var onBottomBarCollapsedPicked: (Boolean) -> Unit = {}
-    var onBleCollectPicked: (Boolean) -> Unit = {}
 
     // 열려 있을 때만 뒤로 가기로 닫는다.
     private val closeOnBack = object : OnBackPressedCallback(false) {
@@ -31,7 +29,6 @@ class SettingsDrawer(activity: AppCompatActivity, binding: ActivityMainBinding) 
         binding.menuButton.setOnClickListener { drawer.openDrawer(GravityCompat.START) }
         content.settingsCloseButton.setOnClickListener { close() }
         content.bottomBarSwitch.setOnCheckedChangeListener { _, checked -> onBottomBarCollapsedPicked(checked) }
-        content.bleCollectSwitch.setOnCheckedChangeListener { _, checked -> onBleCollectPicked(checked) }
         activity.onBackPressedDispatcher.addCallback(activity, closeOnBack)
         // 지도를 왼쪽 끝에서 끌어도 메뉴가 열리지 않게, 닫혀 있을 때는 버튼으로만 연다.
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED)
@@ -56,14 +53,6 @@ class SettingsDrawer(activity: AppCompatActivity, binding: ActivityMainBinding) 
 
     fun showBottomBarCollapsed(collapsed: Boolean) {
         if (content.bottomBarSwitch.isChecked != collapsed) content.bottomBarSwitch.isChecked = collapsed
-    }
-
-    fun showBleCollect(on: Boolean) {
-        if (content.bleCollectSwitch.isChecked != on) content.bleCollectSwitch.isChecked = on
-    }
-
-    fun showBleStatus(text: String) {
-        content.bleCollectNote.text = text
     }
 
     fun close() = drawer.closeDrawer(GravityCompat.START)

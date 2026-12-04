@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 맨 아래 탭: 지도 | 시간표 | 센서 (MainTabsUi) -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/tabMap" android:icon="@drawable/ic_tab_map" android:title="@string/tab_map" />
+    <item android:id="@+id/tabTimetable" android:icon="@drawable/ic_tab_timetable" android:title="@string/tab_timetable" />
+    <item android:id="@+id/tabSensors" android:icon="@drawable/ic_tab_sensors" android:title="@string/tab_sensors" />
+</menu>

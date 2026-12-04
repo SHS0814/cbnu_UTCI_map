@@ -21,18 +21,20 @@ import kotlin.math.roundToInt
 
 /**
  * The small "다음 수업 10:30 경영대학 본관 (N13) · 걸어서 6분" card under the search
- * box, and the timetable's entry in the ≡ menu. It sits inside the search
+ * box. It sits inside the search
  * container, so immersive mode hides it with the search box. Shown only when a
  * timetable exists and something starts within 3 h (or started ≤ 10 min ago).
  * Tapping it asks [onRouteTo] for a walk to that building; the ˅ folds it to
  * just the time.
  *
- * [myLocation] is the last known position, or null.
+ * [myLocation] is the last known position, or null; [openTimetable] opens the
+ * 시간표 tab (for an entry without a building).
  */
 class NextClassCard(
     private val activity: AppCompatActivity,
     private val main: ActivityMainBinding,
     private val myLocation: () -> Location?,
+    private val openTimetable: () -> Unit,
     private val onRouteTo: (Building) -> Unit,
 ) : DefaultLifecycleObserver {
     private val card = ViewNextClassBinding.inflate(activity.layoutInflater, main.searchContainer, false)
@@ -68,16 +70,17 @@ class NextClassCard(
             prefs.edit().putBoolean(KEY_COLLAPSED, collapsed).apply()
             refresh()
         }
-        main.settingsDrawer.timetableEntry.setOnClickListener {
-            main.drawer.closeDrawers()
-            TimetableActivity.open(activity)
-        }
         main.root.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
         activity.lifecycle.addObserver(this)
     }
 
+    /** The timetable changed: read it again. */
+    fun reload() {
+        entries = store.load()
+        refresh()
+    }
+
     override fun onResume(owner: LifecycleOwner) {
-        // 시간표 화면에서 돌아오면 다시 읽는다.
         entries = store.load()
         handler.removeCallbacks(tick)
         tick.run()
@@ -135,7 +138,7 @@ class NextClassCard(
         val building = shownBuilding
         if (building == null) {
             Toast.makeText(activity, R.string.next_class_no_building, Toast.LENGTH_SHORT).show()
-            TimetableActivity.open(activity)
+            openTimetable()
             return
         }
         onRouteTo(building)

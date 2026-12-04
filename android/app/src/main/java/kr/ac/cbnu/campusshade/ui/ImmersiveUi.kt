@@ -26,6 +26,7 @@ class ImmersiveUi(activity: AppCompatActivity, private val binding: ActivityMain
         binding.selectionCard to Edge.BOTTOM,
         binding.infoCard to Edge.BOTTOM,
         binding.routeSheetInclude.root to Edge.BOTTOM,
+        binding.bottomTabs to Edge.BOTTOM,
     )
 
     private val showOnBack = object : OnBackPressedCallback(false) {

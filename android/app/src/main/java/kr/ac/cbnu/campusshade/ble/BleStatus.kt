@@ -26,6 +26,8 @@ data class BleStatus(
     val lastError: String? = null,
     /** Why the last refused payload was refused, with its bytes in hex. */
     val lastRejected: String? = null,
+    /** Campus sensors heard since collection was turned on, newest first ([NearbySensors]). */
+    val nearby: List<HeardSensor> = emptyList(),
 ) {
     enum class OpensrcUpload {
         ON,

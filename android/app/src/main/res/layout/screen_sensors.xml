@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 센서 탭 (SensorScreen): 캠퍼스 센서 목록(/api/sensors, 누르면 지도에서 그 센서),
+     폰으로 센서 수집(BLE) 스위치·상태·자세한 수치, 주변에서 받은 센서, 맨 아래 지도·데이터 출처.
+     상태바·아래 탭만큼의 여백은 MainTabsUi가 준다. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sensorsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/card_background"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:accessibilityHeading="true"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:text="@string/sensors_title"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/CampusShade.SheetTitle"
+            android:accessibilityHeading="true"
+            android:paddingHorizontal="20dp"
+            android:text="@string/sensors_campus" />
+
+        <TextView
+            android:id="@+id/campusSensorsNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="2dp"
+            android:text="@string/sensors_campus_loading"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/campusSensorsList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="12dp"
+            android:background="@color/divider" />
+
+        <TextView
+            style="@style/CampusShade.SheetTitle"
+            android:layout_marginTop="16dp"
+            android:accessibilityHeading="true"
+            android:paddingHorizontal="20dp"
+            android:text="@string/settings_sensors" />
+
+        <!-- 폰으로 센서 수집(BLE): BleCollectToggle로 켜고 끄며, 아래 줄은 BleCollector 상태(BleStatusText). -->
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/bleCollectSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="20dp"
+            android:text="@string/settings_ble_collect"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/bleCollectNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="20dp"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/bleDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:paddingHorizontal="20dp"
+            android:textColor="@color/text_secondary"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/nearbyTitle"
+            style="@style/CampusShade.SheetLabel"
+            android:paddingHorizontal="20dp"
+            android:text="@string/sensors_nearby" />
+
+        <TextView
+            android:id="@+id/nearbyList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:lineSpacingExtra="4dp"
+            android:paddingHorizontal="20dp"
+            android:text="@string/sensors_nearby_none"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="20dp"
+            android:background="@color/divider" />
+
+        <!-- 지도·데이터 출처 전체. 지도 화면의 ⓘ도 같은 문구를 띄운다. -->
+        <TextView
+            android:id="@+id/sensorsAttribution"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:paddingHorizontal="20dp"
+            android:text="@string/attribution"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

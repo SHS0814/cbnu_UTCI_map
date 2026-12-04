@@ -1,82 +1,71 @@
 package kr.ac.cbnu.campusshade.timetable
 
-import android.content.Context
-import android.content.Intent
-import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import kr.ac.cbnu.campusshade.R
-import kr.ac.cbnu.campusshade.databinding.ActivityTimetableBinding
+import kr.ac.cbnu.campusshade.databinding.ScreenTimetableBinding
 import kr.ac.cbnu.campusshade.databinding.DialogEverytimeImportBinding
 import okhttp3.Call
 import java.time.DayOfWeek
 import java.time.LocalDate
 
 /**
- * The timetable: this week's grid, the one-off entries, adding and editing, and
+ * The 시간표 tab: this week's grid, the one-off entries, adding and editing, and
  * importing from an Everytime share link. Everything stays on the phone
- * ([TimetableStore]).
+ * ([TimetableStore]). [onChanged] runs after every save, for the next-class card.
  */
-class TimetableActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityTimetableBinding
-    private lateinit var store: TimetableStore
-    private lateinit var editor: EntryEditor
+class TimetableScreen(
+    private val activity: AppCompatActivity,
+    private val binding: ScreenTimetableBinding,
+    private val onChanged: () -> Unit,
+) {
+    private val store = TimetableStore(activity)
+    private val editor = EntryEditor(
+        activity,
+        buildings = { CampusBuildings.list },
+        onSave = { store.upsert(it); refresh() },
+        onDelete = { store.delete(it); refresh() },
+    )
     private var importCall: Call? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityTimetableBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        // targetSdk 35는 시스템 바 아래까지 그리므로 내용을 안쪽으로 민다.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.timetableRoot) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
-        store = TimetableStore(this)
-        editor = EntryEditor(
-            this,
-            buildings = { CampusBuildings.list },
-            onSave = { store.upsert(it); refresh() },
-            onDelete = { store.delete(it); refresh() },
-        )
-        binding.timetableBack.setOnClickListener { finish() }
+    init {
         binding.timetableAdd.setOnClickListener { editor.show(null) }
         binding.timetableImport.setOnClickListener { showImport() }
         binding.timetableGrid.onEntryTap = { editor.show(it) }
+    }
+
+    /** The tab was opened: this week, freshly read. */
+    fun onShown() {
         binding.timetableGrid.weekStart = LocalDate.now().with(DayOfWeek.MONDAY)
-        CampusBuildings.load(this) { }
+        CampusBuildings.load(activity) { }
         refresh()
     }
 
-    override fun onDestroy() {
-        importCall?.cancel()
-        super.onDestroy()
-    }
+    fun dispose() { importCall?.cancel() }
 
     private fun refresh() {
         val entries = store.load()
+        onChanged()
         binding.timetableGrid.entries = entries
         binding.timetableEmpty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
         val dated = entries.filter { it.date != null }.sortedWith(compareBy({ it.date }, { it.startMinute }))
         binding.timetableDatedTitle.visibility = if (dated.isEmpty()) View.GONE else View.VISIBLE
         binding.timetableDatedList.removeAllViews()
-        val pad = (12 * resources.displayMetrics.density).toInt()
+        val density = activity.resources.displayMetrics.density
+        val pad = (12 * density).toInt()
         dated.forEach { entry ->
             val date = entry.date!!
-            val row = TextView(this).apply {
+            val row = TextView(activity).apply {
                 text = buildString {
                     append("${date.monthValue}/${date.dayOfMonth}(${TimeText.dayName(date.dayOfWeek.value)}) ")
                     append("${TimeText.hm(entry.startMinute)}–${TimeText.hm(entry.endMinute)}  ${entry.title}")
                     if (entry.place.isNotBlank()) append(" · ${entry.place}")
                 }
-                minHeight = (48 * resources.displayMetrics.density).toInt()
+                minHeight = (48 * density).toInt()
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(pad, 0, pad, 0)
                 setTextColor(ContextCompat.getColor(context, R.color.text_primary))
@@ -88,8 +77,8 @@ class TimetableActivity : AppCompatActivity() {
     }
 
     private fun showImport() {
-        val b = DialogEverytimeImportBinding.inflate(layoutInflater)
-        val dialog = AlertDialog.Builder(this)
+        val b = DialogEverytimeImportBinding.inflate(activity.layoutInflater)
+        val dialog = AlertDialog.Builder(activity)
             .setTitle(R.string.import_title)
             .setView(b.root)
             .setPositiveButton(R.string.import_run, null)
@@ -108,20 +97,20 @@ class TimetableActivity : AppCompatActivity() {
                 run.isEnabled = false
                 b.importStatus.setText(R.string.import_running)
                 b.importStatus.visibility = View.VISIBLE
-                importCall = EverytimeClient(this).fetch(id) { result ->
+                importCall = EverytimeClient(activity).fetch(id) { result ->
                     run.isEnabled = true
                     val error = when (result) {
                         is Everytime.Result.Ok -> null
-                        Everytime.Result.NotFound -> getString(R.string.import_not_found)
-                        Everytime.Result.Empty -> getString(R.string.import_empty)
+                        Everytime.Result.NotFound -> activity.getString(R.string.import_not_found)
+                        Everytime.Result.Empty -> activity.getString(R.string.import_empty)
                         is Everytime.Result.BadFormat -> result.detail
                     }
                     if (error != null) {
-                        b.importStatus.text = getString(R.string.import_failed, error)
+                        b.importStatus.text = activity.getString(R.string.import_failed, error)
                         return@fetch
                     }
                     // 건물 목록이 아직 없으면 받은 뒤에 맞춘다 (못 받아도 카드·수정 화면에서 다시 맞춘다).
-                    CampusBuildings.load(this) { buildings ->
+                    CampusBuildings.load(activity) { buildings ->
                         importMeetings((result as Everytime.Result.Ok).meetings, buildings)
                         dialog.dismiss()
                     }
@@ -139,10 +128,6 @@ class TimetableActivity : AppCompatActivity() {
         store.save(merged)
         refresh()
         val classes = merged.filter { it.source == EntrySource.IMPORTED }
-        Toast.makeText(this, getString(R.string.import_done, classes.size, classes.count { it.buildingCode != null }), Toast.LENGTH_LONG).show()
-    }
-
-    companion object {
-        fun open(context: Context) = context.startActivity(Intent(context, TimetableActivity::class.java))
+        Toast.makeText(activity, activity.getString(R.string.import_done, classes.size, classes.count { it.buildingCode != null }), Toast.LENGTH_LONG).show()
     }
 }

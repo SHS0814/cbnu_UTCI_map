@@ -48,16 +48,6 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- 시간표 화면 열기 (timetable/NextClassCard가 연결한다) -->
-            <TextView
-                android:id="@+id/timetableEntry"
-                style="@style/CampusShade.SheetTitle"
-                android:background="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
-                android:paddingHorizontal="20dp"
-                android:text="@string/timetable_title" />
-
             <include
                 android:id="@+id/mapSettingsPanel"
                 layout="@layout/sheet_map_settings" />
@@ -86,40 +76,6 @@
                 android:textColor="@color/text_primary"
                 android:textSize="15sp" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="8dp"
-                android:background="@color/divider" />
-
-            <TextView
-                style="@style/CampusShade.SheetTitle"
-                android:layout_marginTop="16dp"
-                android:accessibilityHeading="true"
-                android:paddingHorizontal="20dp"
-                android:text="@string/settings_sensors" />
-
-            <!-- 폰으로 센서 수집(BLE): BleCollectToggle로 켜고 끄며, 아래 줄은 BleCollector 상태(BleStatusText). -->
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/bleCollectSwitch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:minHeight="48dp"
-                android:paddingHorizontal="20dp"
-                android:text="@string/settings_ble_collect"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp" />
-
-            <TextView
-                android:id="@+id/bleCollectNote"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:paddingBottom="20dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

@@ -227,9 +227,14 @@ class BleCollector private constructor(context: Context) {
         when (result) {
             ParseResult.NotASensor -> Unit
             is ParseResult.Rejected -> update { it.copy(rejected = it.rejected + 1, lastRejected = result.reason) }
-            is ParseResult.Ok -> when (val packet = result.packet) {
-                is SensorPacket.Lab -> onLab(packet, rssi)
-                is SensorPacket.Opensrc -> onOpensrc(packet, rssi)
+            is ParseResult.Ok -> {
+                val packet = result.packet
+                NearbySensors.merge(status.nearby, NearbySensors.heard(packet, rssi, System.currentTimeMillis()))
+                    ?.let { nearby -> update { it.copy(nearby = nearby) } }
+                when (packet) {
+                    is SensorPacket.Lab -> onLab(packet, rssi)
+                    is SensorPacket.Opensrc -> onOpensrc(packet, rssi)
+                }
             }
         }
     }

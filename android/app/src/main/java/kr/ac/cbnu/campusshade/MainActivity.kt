@@ -18,17 +18,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import kr.ac.cbnu.campusshade.ble.BleCollectToggle
-import kr.ac.cbnu.campusshade.ble.BleCollector
-import kr.ac.cbnu.campusshade.ble.BlePermissions
-import kr.ac.cbnu.campusshade.ble.BleStatus
-import kr.ac.cbnu.campusshade.ble.BleStatusText
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
 import kr.ac.cbnu.campusshade.timetable.NextClassCard
+import kr.ac.cbnu.campusshade.timetable.TimetableScreen
+import kr.ac.cbnu.campusshade.ui.MainTabsUi
+import kr.ac.cbnu.campusshade.ui.SensorScreen
 import kr.ac.cbnu.campusshade.ui.FeltHere
 import kr.ac.cbnu.campusshade.ui.ImmersiveUi
 import kr.ac.cbnu.campusshade.ui.Legend
@@ -84,10 +81,12 @@ class MainActivity : AppCompatActivity() {
     // 몰입 모드: 빈 지도를 탭하면 지도 위 UI를 모두 치운다. 앱을 켤 때마다 보임으로 시작한다.
     private lateinit var immersive: ImmersiveUi
     private lateinit var nextClass: NextClassCard
+    // 아래 탭: 지도 | 시간표 | 센서. 지도는 탭을 바꿔도 그대로 살아 있다.
+    private lateinit var tabs: MainTabsUi
+    private lateinit var timetable: TimetableScreen
+    private lateinit var sensorScreen: SensorScreen
     // 폰으로 센서 수집(BLE): 권한 요청을 등록하므로 Activity 프로퍼티로 만든다. 스캔은 앱이 화면에 있을 때만 (BleCollector).
-    private val bleToggle = BleCollectToggle(this) { on -> onBleCollectResult(on) }
-    // 상태 줄만 바꾼다. 스위치는 bleToggle의 결과로만 움직인다 (권한 대화상자 중에 되돌아가지 않게).
-    private val bleListener: (BleStatus) -> Unit = { status -> settingsDrawer.showBleStatus(BleStatusText.describe(status)) }
+    private val bleToggle = BleCollectToggle(this) { on -> sensorScreen.onCollectResult(on) }
     private val handler = Handler(Looper.getMainLooper())
     private var map: MapLibreMap? = null
     private var mapStyle: Style? = null
@@ -166,12 +165,6 @@ class MainActivity : AppCompatActivity() {
         MapLibre.getInstance(this)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        // 지도는 화면 끝까지 채우고, 떠 있는 컨트롤만 시스템 바와 화면 컷아웃을 피한다.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.overlay) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
-        }
         binding.mapView.onCreate(savedInstanceState)
 
         settings = AppSettings(this)
@@ -192,10 +185,19 @@ class MainActivity : AppCompatActivity() {
         legend = Legend(binding.legend)
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
-        nextClass = NextClassCard(this, binding, { myLocation }) { building -> routeToClass(building) }
+        tabs = MainTabsUi(this, binding)
+        nextClass = NextClassCard(this, binding, { myLocation }, { tabs.select(MainTab.TIMETABLE) }) { building -> routeToClass(building) }
+        timetable = TimetableScreen(this, binding.timetableScreen) { nextClass.reload() }
+        sensorScreen = SensorScreen(this, binding.sensorScreen, settings, bleToggle) { site -> showSensorOnMap(site) }
+        tabs.onTabChanged = { tab ->
+            when (tab) {
+                MainTab.TIMETABLE -> timetable.onShown()
+                MainTab.SENSORS -> sensorScreen.onShown()
+                MainTab.MAP -> Unit
+            }
+        }
         // 몰입 모드보다 나중에 등록해 뒤로 가기를 먼저 받는다: 안내 중이면 안내를 끝낸다.
         onBackPressedDispatcher.addCallback(this, navBack)
-        configureBleCollect()
 
         setToCurrentTime(requestImmediately = false)
         configureControls()
@@ -285,25 +287,6 @@ class MainActivity : AppCompatActivity() {
         updateBaseMapButton()
         updateWindButton()
         updateSensors()
-    }
-
-    // 지난번에 켜 두었고 권한이 그대로면 다시 켠다 (블루투스가 꺼져 있으면 상태 줄이 알린다).
-    // 권한이 사라졌으면 끈 것으로 돌린다: 권한은 스위치를 켤 때만 묻는다.
-    private fun configureBleCollect() {
-        val collector = BleCollector.get(this)
-        if (settings.bleCollect) {
-            if (BlePermissions.missing(this).isEmpty()) collector.start() else settings.bleCollect = false
-        }
-        settingsDrawer.onBleCollectPicked = { on ->
-            if (on != bleToggle.isOn) if (on) bleToggle.turnOn() else bleToggle.turnOff()
-        }
-        settingsDrawer.showBleCollect(bleToggle.isOn)
-        collector.addListener(bleListener)
-    }
-
-    private fun onBleCollectResult(on: Boolean) {
-        settings.bleCollect = on
-        settingsDrawer.showBleCollect(on)
     }
 
     // 아래 정보 바: 접으면 범례·상태·출처를 숨기고 손잡이("ⓘ 지도 정보·출처")만 남긴다.
@@ -765,10 +748,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestSensors() {
-        api.fetchJson(api.url("api/sensors").build(), null) { root ->
+        api.fetchJson(api.url("api/sensors").build(), null, onError = { sensorScreen.showCampusSensors(null) }) { root ->
             layers?.sensors?.show(root.toString())
             sensors = Places.sensors(root)
+            sensorScreen.showCampusSensors(sensors)
         }
+    }
+
+    // 센서 탭에서 고른 센서: 지도 탭으로 와서 그 자리로 가고 정보 시트를 연다.
+    private fun showSensorOnMap(site: SensorSite) {
+        tabs.select(MainTab.MAP)
+        immersive.show()
+        if (!showSensors) {
+            showSensors = true
+            settings.sensors = true
+            updateSensors()
+        }
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(site.latitude, site.longitude), SELECTED_ZOOM), 700)
+        sensorSheet.show(site)
     }
 
     private fun requestDataDateThenRefresh() {
@@ -1176,7 +1173,8 @@ class MainActivity : AppCompatActivity() {
         sensorSheet.dismiss()
         weatherCard.dismiss()
         feltHere.dispose()
-        BleCollector.get(this).removeListener(bleListener)
+        sensorScreen.dispose()
+        timetable.dispose()
         handler.removeCallbacksAndMessages(null)
         binding.mapView.onDestroy()
         super.onDestroy()

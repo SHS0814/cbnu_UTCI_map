@@ -125,6 +125,14 @@ object SensorInfo {
         return "$how 맑은 낮에는 1~2°C 높게 나올 수 있어요."
     }
 
+    /** The sensor tab's line under a site's name: "추정 23.4°C · 12/04 14:20", "최근 값 없음". */
+    fun listLine(site: SensorSite): String {
+        val reading = site.reading ?: return "최근 값 없음"
+        val measured = reading.measuredAt?.atZoneSameInstant(SEOUL)?.format(MONTH_DAY_TIME)
+        return listOfNotNull("추정 ${celsius(reading.tempC)}", measured?.let { if (reading.fresh) it else "$it (지난 값)" })
+            .joinToString(" · ")
+    }
+
     private fun celsius(value: Double): String = "%.1f°C".format(Locale.ROOT, value)
 
     /** Rows about the site, only for what the server sent. */
