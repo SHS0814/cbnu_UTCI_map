@@ -183,7 +183,7 @@ class MainActivity : AppCompatActivity() {
         search = SearchPanel(this, binding)
         routeSheet = RouteSheet(this, binding)
         weatherCard = WeatherCard(this, binding) { isNow() }
-        legend = Legend(binding)
+        legend = Legend(weatherCard.sheet)
         binding.attributionButton.setOnClickListener { showAttribution() }
         feltHere = FeltHere(this, binding)
         immersive = ImmersiveUi(this, binding)
@@ -288,12 +288,12 @@ class MainActivity : AppCompatActivity() {
         updateSensors()
     }
 
-    // 아래 정보 바가 없으니 서버 오류·관측 전 같은 문제는 범례 칩의 상태 줄과 짧은 알림으로 알린다.
+    // 아래 정보 바가 없으니 서버 오류·관측 전 같은 문제는 날씨 창의 상태 줄과 짧은 알림으로 알린다.
     // 같은 문구는 다시 띄우지 않는다.
     private var lastProblem: String? = null
 
     private fun showProblem(text: String) {
-        binding.statusText.text = text
+        weatherCard.sheet.statusText.text = text
         if (text != lastProblem) Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
         lastProblem = text
     }
@@ -359,7 +359,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             windCall?.cancel()
             layers?.wind?.clear()
-            binding.windText.visibility = View.GONE
+            weatherCard.sheet.windText.visibility = View.GONE
         }
     }
 
@@ -686,15 +686,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestWind() {
         if (mapStyle == null || !showWind) return
-        binding.windText.visibility = View.VISIBLE
-        binding.windText.text = getString(R.string.wind_loading)
+        weatherCard.sheet.windText.visibility = View.VISIBLE
+        weatherCard.sheet.windText.text = getString(R.string.wind_loading)
         val url = api.url("api/wind").addQueryParameter("datetime", selectedDateTime()).build()
         windCall = api.fetchJson(
             url,
             windCall,
             onError = { code ->
                 layers?.wind?.clear()
-                binding.windText.text = if (code == null) getString(R.string.network_error, "")
+                weatherCard.sheet.windText.text = if (code == null) getString(R.string.network_error, "")
                 else if (code == 404) getString(R.string.wind_unavailable) else getString(R.string.http_error, code)
             },
             reportErrors = false,
@@ -704,7 +704,7 @@ class MainActivity : AppCompatActivity() {
             val wind = root.getJSONObject("wind")
             val speed = wind.optDouble("asos_speed_ms", 0.0)
             val direction = wind.optDouble("direction_deg", Double.NaN)
-            binding.windText.text = when {
+            weatherCard.sheet.windText.text = when {
                 direction.isNaN() -> getString(R.string.wind_calm)
                 wind.optBoolean("wind_field") -> getString(R.string.wind_field, WindDirection.name(direction), speed)
                 else -> getString(R.string.wind_uniform, WindDirection.name(direction), speed)
@@ -1091,7 +1091,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestShadows() {
         microclimateCall?.cancel()
-        binding.statusText.text = getString(R.string.loading_shadows)
+        weatherCard.sheet.statusText.text = getString(R.string.loading_shadows)
         val url = api.url("api/shadows")
             .addQueryParameter("datetime", selectedDateTime())
             .addQueryParameter("lat", CAMPUS_CENTER.latitude.toString())
@@ -1100,13 +1100,13 @@ class MainActivity : AppCompatActivity() {
         shadowCall = api.fetchJson(url, shadowCall) { root ->
             layers?.shadows?.show(root.getJSONObject("shadows").toString())
             val altitude = root.getJSONObject("solar").getDouble("altitude")
-            binding.statusText.text = getString(R.string.solar_altitude, altitude)
+            weatherCard.sheet.statusText.text = getString(R.string.solar_altitude, altitude)
         }
     }
 
     private fun requestMicroclimate() {
         shadowCall?.cancel()
-        binding.statusText.text = getString(R.string.loading_microclimate)
+        weatherCard.sheet.statusText.text = getString(R.string.loading_microclimate)
         val forNow = isNow()
         val url = api.url("api/microclimate")
             .addQueryParameter("datetime", selectedDateTime())
@@ -1143,7 +1143,7 @@ class MainActivity : AppCompatActivity() {
                 getString(R.string.utci_night, airTemp, summary.getDouble("utci_mean"))
             }
             // USE-01: values always carry "추정치" and the observation they rest on.
-            binding.statusText.text = getString(R.string.estimate_observed, values, observedAt.format(OBSERVED))
+            weatherCard.sheet.statusText.text = getString(R.string.estimate_observed, values, observedAt.format(OBSERVED))
             lastProblem = null
         }
     }

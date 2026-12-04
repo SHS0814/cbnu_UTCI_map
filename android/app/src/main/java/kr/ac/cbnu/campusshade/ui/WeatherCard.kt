@@ -41,7 +41,8 @@ class WeatherCard(
     )
 
     private var detail: Observation? = null
-    private val sheet by lazy { SheetWeatherBinding.inflate(activity.layoutInflater) }
+    /** The sheet's views; the map legend and status lines live in it too ([Legend]). */
+    val sheet by lazy { SheetWeatherBinding.inflate(activity.layoutInflater) }
     private val dialog by lazy { BottomSheetDialog(activity).apply { setContentView(sheet.root) } }
 
     init {
