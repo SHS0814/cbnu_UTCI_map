@@ -328,7 +328,11 @@ class MainActivity : AppCompatActivity() {
         routeSheet.onStartNavigation = { startNavigation() }
         routeSheet.onPick = { role -> onPickLabel(role) }
         // 경로 시트가 올라와 있으면 선택 카드(출발/도착)와 아래 컨트롤을 시트 위로 올린다.
-        routeSheet.onCover = { px -> binding.bottomContainer.translationY = -px.toFloat() }
+        // 시트는 아래 탭의 둥근 모서리 뒤까지 내려가 있으니 그만큼은 빼고 올린다.
+        routeSheet.onCover = { px ->
+            val underlap = (MainTabs.SHEET_UNDERLAP_DP * resources.displayMetrics.density).toInt()
+            binding.bottomContainer.translationY = -(px - underlap).coerceAtLeast(0).toFloat()
+        }
         binding.navEndButton.setOnClickListener { endNavigation() }
         binding.navRerouteButton.setOnClickListener { reroute() }
         search.onClearRoute = { clearRoute() }

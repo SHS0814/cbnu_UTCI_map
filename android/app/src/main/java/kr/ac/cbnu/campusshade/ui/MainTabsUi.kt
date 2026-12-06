@@ -55,16 +55,20 @@ class MainTabsUi(activity: AppCompatActivity, private val binding: ActivityMainB
             applyClearance()
             insets
         }
-        // 경로 시트는 아래 탭 위에 놓이므로 내비게이션 바만큼 더 밀 필요가 없다.
+        // 경로 시트는 아래 탭 위에 놓이므로 내비게이션 바만큼 더 밀 필요가 없다. 대신 탭의 둥근 모서리
+        // 뒤까지 내려가 있으므로(underlap) 그만큼만 내용을 올린다.
         ViewCompat.setOnApplyWindowInsetsListener(binding.routeSheetHost) { _, insets ->
             WindowInsetsCompat.Builder(insets)
-                .setInsets(WindowInsetsCompat.Type.systemBars(), insets.getInsets(WindowInsetsCompat.Type.systemBars()).let { Insets.of(it.left, it.top, it.right, 0) })
+                .setInsets(WindowInsetsCompat.Type.systemBars(), insets.getInsets(WindowInsetsCompat.Type.systemBars()).let { Insets.of(it.left, it.top, it.right, sheetUnderlap) })
                 .build()
         }
         binding.bottomTabs.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (bottom - top != oldBottom - oldTop) applyClearance()
         }
     }
+
+    private val sheetUnderlap: Int
+        get() = (MainTabs.SHEET_UNDERLAP_DP * binding.root.resources.displayMetrics.density).toInt()
 
     fun select(target: MainTab) {
         val id = when (target) {
@@ -92,7 +96,7 @@ class MainTabsUi(activity: AppCompatActivity, private val binding: ActivityMainB
         val bottom = MainTabs.bottomClearance(tabsHeight, bars.bottom, tabsHidden = false)
         binding.overlay.setPadding(bars.left, bars.top, bars.right, bottom)
         val hostParams = binding.routeSheetHost.layoutParams as android.view.ViewGroup.MarginLayoutParams
-        val sheetBottom = tabsHeight
+        val sheetBottom = (tabsHeight - sheetUnderlap).coerceAtLeast(0)
         if (hostParams.bottomMargin != sheetBottom) {
             hostParams.bottomMargin = sheetBottom
             binding.routeSheetHost.layoutParams = hostParams
