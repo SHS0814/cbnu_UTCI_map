@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
-import com.google.android.material.chip.Chip
 import kr.ac.cbnu.campusshade.Building
 import kr.ac.cbnu.campusshade.BuildingAdapter
 import kr.ac.cbnu.campusshade.BuildingSearch
@@ -51,30 +50,8 @@ class EntryEditor(
         // 수업/일정 구분은 없앴다: 직접 넣는 것은 모두 '일정'.
         b.entryKindGroup.visibility = View.GONE
 
-        (1..7).forEach { day ->
-            val chip = activity.layoutInflater.inflate(R.layout.item_zone_chip, b.entryDays, false) as Chip
-            chip.id = View.generateViewId()
-            chip.text = TimeText.dayName(day)
-            chip.tag = day
-            b.entryDays.addView(chip)
-            if (day == (existing?.dayOfWeek ?: defaultDay)) b.entryDays.check(chip.id)
-        }
-        // 월~일 일곱 개가 한 줄에 같은 폭으로 들어가게
-        b.entryDays.post {
-            val gap = b.entryDays.chipSpacingHorizontal
-            val each = (b.entryDays.width - b.entryDays.paddingLeft - b.entryDays.paddingRight - gap * 6) / 7
-            if (each <= 0) return@post
-            for (i in 0 until b.entryDays.childCount) {
-                val chip = b.entryDays.getChildAt(i) as Chip
-                chip.layoutParams = chip.layoutParams.apply { width = each }
-                chip.minWidth = 0
-                chip.chipMinHeight = 36 * activity.resources.displayMetrics.density
-                chip.chipStartPadding = 0f; chip.chipEndPadding = 0f
-                chip.textStartPadding = 0f; chip.textEndPadding = 0f
-                chip.textAlignment = View.TEXT_ALIGNMENT_CENTER
-            }
-            b.entryDays.requestLayout()
-        }
+        val dayButtons = listOf(b.entryDay1, b.entryDay2, b.entryDay3, b.entryDay4, b.entryDay5, b.entryDay6, b.entryDay7)
+        b.entryDays.check(dayButtons[(existing?.dayOfWeek ?: defaultDay) - 1].id)
 
         fun showRepeat(once: Boolean) {
             b.entryDays.visibility = if (once) View.GONE else View.VISIBLE
@@ -151,7 +128,7 @@ class EntryEditor(
                 if (title.isEmpty()) { toast(R.string.entry_need_title); return@setOnClickListener }
                 if (end <= start) { toast(R.string.entry_need_time); return@setOnClickListener }
                 val once = b.entryRepeatGroup.checkedButtonId == R.id.entryOnce
-                val days = b.entryDays.checkedChipIds.mapNotNull { b.entryDays.findViewById<Chip>(it)?.tag as? Int }
+                val days = dayButtons.filter { it.isChecked }.map { dayButtons.indexOf(it) + 1 }
                     .ifEmpty { listOf(defaultDay) }
                 val edited = Entry(
                     id = existing?.id ?: TimetableStore.newId(),

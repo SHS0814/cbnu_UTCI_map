@@ -51,13 +51,56 @@
                 android:text="@string/entry_once" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
-        <com.google.android.material.chip.ChipGroup
+        <!-- 매주 반복하는 요일: 월~일 일곱 칸이 한 줄에 같은 폭으로 (여러 개 고를 수 있음) -->
+        <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/entryDays"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            style="@style/CampusShade.ToggleGroup"
             android:layout_marginTop="4dp"
             app:selectionRequired="true"
-            app:singleSelection="false" />
+            app:singleSelection="false">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/entryDay1"
+                style="@style/CampusShade.DayButton"
+                android:tag="1"
+                android:text="월" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/entryDay2"
+                style="@style/CampusShade.DayButton"
+                android:tag="2"
+                android:text="화" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/entryDay3"
+                style="@style/CampusShade.DayButton"
+                android:tag="3"
+                android:text="수" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/entryDay4"
+                style="@style/CampusShade.DayButton"
+                android:tag="4"
+                android:text="목" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/entryDay5"
+                style="@style/CampusShade.DayButton"
+                android:tag="5"
+                android:text="금" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/entryDay6"
+                style="@style/CampusShade.DayButton"
+                android:tag="6"
+                android:text="토" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/entryDay7"
+                style="@style/CampusShade.DayButton"
+                android:tag="7"
+                android:text="일" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/entryDate"

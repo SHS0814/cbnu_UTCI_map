@@ -57,6 +57,15 @@
         <item name="android:layout_weight">1</item>
     </style>
 
+    <!-- 일정 추가 창의 요일 칸: 일곱 개가 한 줄에 들어가도록 여백 없이 -->
+    <style name="CampusShade.DayButton" parent="CampusShade.ToggleButton">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+    </style>
+
     <!-- 경로 시트 제목의 출발지·도착지 이름: 누르면 지도에서 그 끝을 고른다. -->
     <style name="CampusShade.RouteSheetEnd" parent="">
         <item name="android:layout_width">wrap_content</item>
