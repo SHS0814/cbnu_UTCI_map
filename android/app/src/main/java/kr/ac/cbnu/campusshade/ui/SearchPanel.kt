@@ -23,6 +23,13 @@ class SearchPanel(private val activity: AppCompatActivity, private val binding: 
     var onFocus: (Building) -> Unit = {}
     /** Use the selected building as the route's start ([start] true) or end. */
     var onRouteEnd: (building: Building, start: Boolean) -> Unit = { _, _ -> }
+    /** The X while the box shows a route's destination: clears the route. */
+    var onClearRoute: () -> Unit = {}
+    /** The selection card opened (true) or closed. */
+    var onSelectionChanged: (open: Boolean) -> Unit = {}
+
+    // 경로가 있는 동안 검색창에 보이는 도착지 이름 (X는 경로 지우기)
+    private var routeDestination: String? = null
 
     var buildings: List<Building> = emptyList()
         set(value) {
@@ -74,6 +81,10 @@ class SearchPanel(private val activity: AppCompatActivity, private val binding: 
             true
         }
         binding.clearSearchButton.setOnClickListener {
+            if (routeDestination != null && binding.searchInput.text.toString() == routeDestination) {
+                onClearRoute()
+                return@setOnClickListener
+            }
             setSearchText("")
             hideSelection()
             if (binding.searchInput.hasFocus()) showResults()
@@ -110,6 +121,20 @@ class SearchPanel(private val activity: AppCompatActivity, private val binding: 
         }
     }
 
+    /**
+     * While a route is shown the box holds its destination's name, and its X
+     * clears the route; null puts the box back to an empty search.
+     */
+    fun showRouteDestination(name: String?) {
+        if (name == routeDestination) return
+        val wasShowing = routeDestination != null && binding.searchInput.text.toString() == routeDestination
+        routeDestination = name
+        when {
+            name != null -> setSearchText(name)
+            wasShowing -> setSearchText("")
+        }
+    }
+
     private fun setSearchText(text: String) {
         suppressSearchWatcher = true
         binding.searchInput.setText(text)
@@ -134,12 +159,18 @@ class SearchPanel(private val activity: AppCompatActivity, private val binding: 
         binding.selectionDetail.visibility = if (details.isEmpty()) View.GONE else View.VISIBLE
         binding.selectionCard.visibility = View.VISIBLE
         updateBackCallback()
+        onSelectionChanged(true)
     }
 
     fun hideSelection() {
+        val wasOpen = binding.selectionCard.visibility == View.VISIBLE
         selectedBuilding = null
         binding.selectionCard.visibility = View.GONE
         updateBackCallback()
+        if (!wasOpen) return
+        // 경로가 있으면 검색창은 다시 도착지 이름으로
+        routeDestination?.let { setSearchText(it) }
+        onSelectionChanged(false)
     }
 
     private fun updateBackCallback() {

@@ -42,9 +42,15 @@ object Places {
         }
     }
 
-    /** Top-level values only, JSON null as null. */
+    /** Top-level values, JSON null as null; a nested object (a sensor's "reading") as a map too. */
     private fun JSONObject.toMap(): Map<String, Any?> =
-        keys().asSequence().associateWith { key -> opt(key).takeUnless { it == JSONObject.NULL } }
+        keys().asSequence().associateWith { key ->
+            when (val value = opt(key)) {
+                JSONObject.NULL -> null
+                is JSONObject -> value.toMap()
+                else -> value
+            }
+        }
 
     private fun outerRing(geometry: JSONObject): JSONArray? = when (geometry.optString("type")) {
         "Polygon" -> geometry.getJSONArray("coordinates").getJSONArray(0)

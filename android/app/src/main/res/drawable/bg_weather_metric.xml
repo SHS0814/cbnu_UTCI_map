@@ -1,0 +1,5 @@
+<!-- 현재 날씨 시트의 작은 카드 (습도·바람·운량) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F4F6F8" />
+    <corners android:radius="14dp" />
+</shape>

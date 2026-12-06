@@ -1,22 +1,52 @@
 package kr.ac.cbnu.campusshade.ui
 
+import android.graphics.Color
 import android.view.View
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.Sky
+import kr.ac.cbnu.campusshade.SunMoon
+import kr.ac.cbnu.campusshade.WeatherDetail
 import kr.ac.cbnu.campusshade.WeatherIcon
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
+import kr.ac.cbnu.campusshade.databinding.SheetWeatherBinding
 import org.json.JSONObject
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
+import java.time.ZonedDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-/** The current-weather card (/api/weather) and the details it opens when tapped. */
-class WeatherCard(private val activity: AppCompatActivity, private val binding: ActivityMainBinding) {
-    // 현재 날씨 카드를 눌렀을 때 보여 줄 자세한 내용
-    private var detail: String? = null
+/**
+ * The current-weather card (/api/weather) and the "현재 날씨" bottom sheet it
+ * opens when tapped. Both always show the latest observation, whatever time the
+ * map shows; [mapIsNow] says whether the map is at now, and if not the sheet
+ * says the map follows the chosen time.
+ */
+class WeatherCard(
+    private val activity: AppCompatActivity,
+    private val binding: ActivityMainBinding,
+    private val mapIsNow: () -> Boolean,
+) {
+    /** The last observation shown, for the sheet. */
+    private class Observation(
+        val station: String?,
+        val observedAt: LocalDateTime?,
+        val tempC: Double,
+        val humidityPct: Double,
+        val windMs: Double,
+        val cloudFraction: Double,
+    )
+
+    private var detail: Observation? = null
+
+    /** True once an observation has been shown. */
+    val hasData: Boolean get() = detail != null
+    /** The sheet's views; the map legend and status lines live in it too ([Legend]). */
+    val sheet by lazy { SheetWeatherBinding.inflate(activity.layoutInflater) }
+    private val dialog by lazy { BottomSheetDialog(activity).apply { setContentView(sheet.root) } }
 
     init {
         binding.weatherCard.setOnClickListener { showDetail() }
@@ -60,23 +90,63 @@ class WeatherCard(private val activity: AppCompatActivity, private val binding: 
 
         val humidity = weather.optDouble("relative_humidity", Double.NaN)
         val wind = weather.optDouble("wind_ms", Double.NaN)
-        detail = listOfNotNull(
-            observedAt?.let { activity.getString(R.string.weather_detail_station, weather.optString("station"), it.format(MONTH_DAY_TIME)) },
-            temp.takeUnless { it.isNaN() }?.let { activity.getString(R.string.weather_detail_temp, it) },
-            humidity.takeUnless { it.isNaN() }?.let { activity.getString(R.string.weather_detail_humidity, it) },
-            wind.takeUnless { it.isNaN() }?.let { activity.getString(R.string.weather_detail_wind, it) },
-            cloud.takeUnless { it.isNaN() }?.let { activity.getString(R.string.weather_detail_cloud, (it * 10).roundToInt()) },
-        ).joinToString("\n")
+        detail = Observation(
+            station = weather.optString("station").takeIf { it.isNotEmpty() },
+            observedAt = observedAt,
+            tempC = temp,
+            humidityPct = humidity,
+            windMs = wind,
+            cloudFraction = cloud,
+        )
+        if (dialog.isShowing) fillSheet()
         binding.weatherCard.visibility = View.VISIBLE
     }
 
     private fun showDetail() {
-        val detail = detail ?: return
-        AlertDialog.Builder(activity)
-            .setTitle(R.string.weather_detail_title)
-            .setMessage(detail)
-            .setPositiveButton(R.string.weather_close, null)
-            .show()
+        detail ?: return
+        fillSheet()
+        dialog.show()
+    }
+
+    fun dismiss() {
+        if (detail != null) dialog.dismiss()
+    }
+
+    private fun fillSheet() {
+        val o = detail ?: return
+        sheet.weatherObservedClock.text = o.observedAt?.let { WeatherDetail.observedClock(it) }.orEmpty()
+        sheet.weatherMapNote.visibility = if (mapIsNow()) View.GONE else View.VISIBLE
+
+        // 배너: 지금 이 순간의 하늘색과 해·달. 밤하늘이면 흰 글씨.
+        sheet.weatherSkyView.setMoment(ZonedDateTime.now(SunMoon.SEOUL))
+        val onBanner = if (sheet.weatherSkyView.isDark) Color.WHITE else activity.getColor(R.color.text_primary)
+        val temp = WeatherDetail.temperature(o.tempC)
+        val skyLine = WeatherDetail.skyLine(o.cloudFraction)
+        sheet.weatherBigTemp.text = temp
+        sheet.weatherBigTemp.setTextColor(onBanner)
+        sheet.weatherSkyLine.text = skyLine.orEmpty()
+        sheet.weatherSkyLine.setTextColor(onBanner)
+        sheet.weatherSkyLine.alpha = 0.85f
+        sheet.weatherBanner.contentDescription =
+            activity.getString(R.string.weather_detail_banner_description, temp, skyLine.orEmpty())
+
+        val humidity = WeatherDetail.humidity(o.humidityPct)
+        sheet.humidityValue.text = humidity
+        sheet.humidityBar.setProgressCompat(WeatherDetail.humidityBar(o.humidityPct), false)
+        sheet.humidityCard.contentDescription = activity.getString(R.string.weather_detail_humidity_description, humidity)
+
+        val wind = WeatherDetail.wind(o.windMs)
+        val grade = WeatherDetail.windGrade(o.windMs).orEmpty()
+        sheet.windValue.text = wind
+        sheet.windGrade.text = grade
+        sheet.windCard.contentDescription = activity.getString(R.string.weather_detail_wind_description, wind, grade)
+
+        sheet.cloudValue.text = WeatherDetail.cloud(o.cloudFraction)
+        sheet.cloudDots.setFilled(WeatherDetail.cloudDots(o.cloudFraction))
+        sheet.cloudCard.contentDescription = activity.getString(
+            R.string.weather_detail_cloud_description,
+            WeatherDetail.cloudTenths(o.cloudFraction)?.toString() ?: WeatherDetail.UNKNOWN,
+        )
     }
 
     private companion object {

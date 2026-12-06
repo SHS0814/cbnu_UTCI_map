@@ -1,0 +1,880 @@
+{
+ "generated_by": "scripts/analyze_sensor_history.py",
+ "generated_at": "2026-12-06T21:01:51+09:00",
+ "method": "night_median_00_06",
+ "method_note": "median over the nights of (hourly median of clean minute readings - reference ta) for hourly bins ending 00-05 KST with >=30 minutes; >=12 night hours (same as backend sensor_live.night_offset)",
+ "reference": {
+  "asos_until": "2026-10-05T23:00:00+09:00",
+  "after": {
+   "source": "Open-Meteo ERA5 archive at 청주 ASOS (36.6392, 127.4407)",
+   "bias_added_c": 2.1,
+   "bias_window_nights": 30,
+   "night_residual_sd_c": 0.8,
+   "night_bias_by_month": {
+    "6": 2.4,
+    "7": 2.3,
+    "8": 2.3,
+    "9": 2.1,
+    "10": 1.95
+   }
+  }
+ },
+ "period": [
+  "2026-07-01",
+  "2026-12-06"
+ ],
+ "sensors": {
+  "sensor 01": {
+   "offset_c": 7.63,
+   "nights": 7,
+   "night_hours": 42,
+   "night_spread_c": 1.45,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 8.19,
+      "night_hours": 861
+     }
+    ]
+   },
+   "n_rows": 1009212,
+   "stability_iqr_c": 0.39,
+   "weekly_median_c": 8.12,
+   "weeks": 21,
+   "first_seen": "2026-07-01T00:00:00+09:00",
+   "last_seen": "2026-12-06T16:16:24+09:00"
+  },
+  "sensor 02": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 6.87,
+    "period": [
+     "2026-11-02",
+     "2026-11-08"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 7.66,
+      "night_hours": 511
+     }
+    ]
+   },
+   "n_rows": 555108,
+   "stability_iqr_c": 0.53,
+   "weekly_median_c": 7.63,
+   "weeks": 16,
+   "first_seen": "2026-07-01T00:00:08+09:00",
+   "last_seen": "2026-11-11T11:23:23+09:00"
+  },
+  "sensor 03": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 6.48,
+    "period": [
+     "2026-08-31",
+     "2026-09-06"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 6.72,
+      "night_hours": 214
+     }
+    ]
+   },
+   "n_rows": 297827,
+   "stability_iqr_c": 0.41,
+   "weekly_median_c": 6.71,
+   "weeks": 6,
+   "first_seen": "2026-07-01T00:00:07+09:00",
+   "last_seen": "2026-11-19T10:05:15+09:00"
+  },
+  "sensor 04": {
+   "offset_c": 5.23,
+   "nights": 7,
+   "night_hours": 36,
+   "night_spread_c": 1.58,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T05:30+09:00",
+      "offset_c": 5.74,
+      "night_hours": 747
+     }
+    ]
+   },
+   "n_rows": 902414,
+   "stability_iqr_c": 0.85,
+   "weekly_median_c": 5.71,
+   "weeks": 21,
+   "first_seen": "2026-07-01T05:30:06+09:00",
+   "last_seen": "2026-12-06T16:16:25+09:00"
+  },
+  "sensor 05": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "no_offset",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-08-19T07:54+09:00",
+      "offset_c": null,
+      "night_hours": 0
+     }
+    ]
+   },
+   "n_rows": 25574,
+   "stability_iqr_c": null,
+   "weekly_median_c": null,
+   "weeks": 0,
+   "first_seen": "2026-08-19T07:54:29+09:00",
+   "last_seen": "2026-12-03T13:19:54+09:00"
+  },
+  "sensor 06": {
+   "offset_c": 8.24,
+   "nights": 7,
+   "night_hours": 41,
+   "night_spread_c": 1.4,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 9.24,
+      "night_hours": 861
+     }
+    ]
+   },
+   "n_rows": 1030307,
+   "stability_iqr_c": 1.19,
+   "weekly_median_c": 9.39,
+   "weeks": 21,
+   "first_seen": "2026-07-01T00:00:00+09:00",
+   "last_seen": "2026-12-06T16:16:33+09:00"
+  },
+  "sensor 07": {
+   "offset_c": 4.59,
+   "nights": 7,
+   "night_hours": 13,
+   "night_spread_c": 0.73,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-10-23T19:33+09:00",
+      "offset_c": 4.65,
+      "night_hours": 149
+     }
+    ]
+   },
+   "n_rows": 176840,
+   "stability_iqr_c": 0.23,
+   "weekly_median_c": 4.61,
+   "weeks": 6,
+   "first_seen": "2026-10-23T19:33:12+09:00",
+   "last_seen": "2026-12-06T16:16:24+09:00"
+  },
+  "sensor 08": {
+   "offset_c": 6.3,
+   "nights": 7,
+   "night_hours": 21,
+   "night_spread_c": 0.9,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T02:11+09:00",
+      "offset_c": 5.86,
+      "night_hours": 448
+     }
+    ]
+   },
+   "n_rows": 447824,
+   "stability_iqr_c": 0.58,
+   "weekly_median_c": 5.88,
+   "weeks": 16,
+   "first_seen": "2026-07-01T02:11:35+09:00",
+   "last_seen": "2026-12-04T17:25:20+09:00"
+  },
+  "sensor 09": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "no_offset",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 8.13,
+      "night_hours": 38
+     }
+    ]
+   },
+   "n_rows": 59536,
+   "stability_iqr_c": null,
+   "weekly_median_c": null,
+   "weeks": 0,
+   "first_seen": "2026-07-01T00:00:00+09:00",
+   "last_seen": "2026-08-31T09:45:34+09:00"
+  },
+  "sensor 10": {
+   "offset_c": 7.87,
+   "nights": 7,
+   "night_hours": 20,
+   "night_spread_c": 2.16,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T03:01+09:00",
+      "offset_c": 8.48,
+      "night_hours": 249
+     }
+    ]
+   },
+   "n_rows": 365406,
+   "stability_iqr_c": 0.99,
+   "weekly_median_c": 8.54,
+   "weeks": 6,
+   "first_seen": "2026-07-01T03:01:18+09:00",
+   "last_seen": "2026-12-06T16:16:32+09:00"
+  },
+  "sensor 12": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 10.07,
+    "period": [
+     "2026-09-28",
+     "2026-10-04"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-09-14T22:56+09:00",
+      "offset_c": 10.25,
+      "night_hours": 102
+     }
+    ]
+   },
+   "n_rows": 140747,
+   "stability_iqr_c": null,
+   "weekly_median_c": 10.38,
+   "weeks": 2,
+   "first_seen": "2026-09-14T22:56:43+09:00",
+   "last_seen": "2026-10-01T17:37:19+09:00"
+  },
+  "sensor 14": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 4.34,
+    "period": [
+     "2026-11-16",
+     "2026-11-22"
+    ]
+   },
+   "mac": {
+    "current": "B",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 6.33,
+      "night_hours": 606
+     },
+     {
+      "mac_id": "B",
+      "from": "2026-10-22T12:55+09:00",
+      "offset_c": 4.94,
+      "night_hours": 164
+     }
+    ]
+   },
+   "n_rows": 914496,
+   "stability_iqr_c": 0.4,
+   "weekly_median_c": 4.98,
+   "weeks": 4,
+   "first_seen": "2026-07-01T00:00:04+09:00",
+   "last_seen": "2026-11-27T17:20:48+09:00"
+  },
+  "sensor 15": {
+   "offset_c": 4.47,
+   "nights": 7,
+   "night_hours": 42,
+   "night_spread_c": 0.93,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-03T21:01+09:00",
+      "offset_c": 5.4,
+      "night_hours": 820
+     }
+    ]
+   },
+   "n_rows": 1097609,
+   "stability_iqr_c": 1.46,
+   "weekly_median_c": 5.52,
+   "weeks": 21,
+   "first_seen": "2026-07-03T21:01:22+09:00",
+   "last_seen": "2026-12-06T16:16:32+09:00"
+  },
+  "sensor 16": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 8.18,
+    "period": [
+     "2026-08-24",
+     "2026-08-30"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 7.37,
+      "night_hours": 172
+     }
+    ]
+   },
+   "n_rows": 167909,
+   "stability_iqr_c": 0.73,
+   "weekly_median_c": 7.35,
+   "weeks": 5,
+   "first_seen": "2026-07-01T00:00:09+09:00",
+   "last_seen": "2026-09-27T07:51:51+09:00"
+  },
+  "sensor 17": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "no_offset",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T07:46+09:00",
+      "offset_c": null,
+      "night_hours": 0
+     }
+    ]
+   },
+   "n_rows": 249901,
+   "stability_iqr_c": null,
+   "weekly_median_c": null,
+   "weeks": 0,
+   "first_seen": "2026-07-01T07:46:27+09:00",
+   "last_seen": "2026-12-05T18:07:44+09:00"
+  },
+  "sensor 18": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 5.88,
+    "period": [
+     "2026-07-06",
+     "2026-07-12"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 5.74,
+      "night_hours": 34
+     }
+    ]
+   },
+   "n_rows": 54172,
+   "stability_iqr_c": null,
+   "weekly_median_c": 5.88,
+   "weeks": 1,
+   "first_seen": "2026-07-01T00:00:01+09:00",
+   "last_seen": "2026-12-06T02:59:57+09:00"
+  },
+  "sensor 20": {
+   "offset_c": 9.3,
+   "nights": 7,
+   "night_hours": 41,
+   "night_spread_c": 1.65,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 9.62,
+      "night_hours": 871
+     }
+    ]
+   },
+   "n_rows": 1173797,
+   "stability_iqr_c": 0.7,
+   "weekly_median_c": 9.51,
+   "weeks": 21,
+   "first_seen": "2026-07-01T00:00:04+09:00",
+   "last_seen": "2026-12-06T16:16:30+09:00"
+  },
+  "sensor 21": {
+   "offset_c": 8.18,
+   "nights": 7,
+   "night_hours": 36,
+   "night_spread_c": 0.89,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 8.32,
+      "night_hours": 870
+     }
+    ]
+   },
+   "n_rows": 1063446,
+   "stability_iqr_c": 0.35,
+   "weekly_median_c": 8.3,
+   "weeks": 21,
+   "first_seen": "2026-07-01T00:00:09+09:00",
+   "last_seen": "2026-12-05T18:14:25+09:00"
+  },
+  "sensor 22": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 7.85,
+    "period": [
+     "2026-09-21",
+     "2026-09-27"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 6.99,
+      "night_hours": 438
+     }
+    ]
+   },
+   "n_rows": 575153,
+   "stability_iqr_c": 1.86,
+   "weekly_median_c": 6.77,
+   "weeks": 11,
+   "first_seen": "2026-07-01T00:00:04+09:00",
+   "last_seen": "2026-09-24T20:35:47+09:00"
+  },
+  "sensor 23": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 6.23,
+    "period": [
+     "2026-08-03",
+     "2026-08-09"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T05:32+09:00",
+      "offset_c": 5.25,
+      "night_hours": 95
+     }
+    ]
+   },
+   "n_rows": 113329,
+   "stability_iqr_c": 1.41,
+   "weekly_median_c": 6.23,
+   "weeks": 3,
+   "first_seen": "2026-07-01T05:32:26+09:00",
+   "last_seen": "2026-08-14T12:53:44+09:00"
+  },
+  "sensor 26": {
+   "offset_c": 5.2,
+   "nights": 7,
+   "night_hours": 42,
+   "night_spread_c": 1.7,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 6.14,
+      "night_hours": 869
+     }
+    ]
+   },
+   "n_rows": 1097709,
+   "stability_iqr_c": 0.33,
+   "weekly_median_c": 5.89,
+   "weeks": 21,
+   "first_seen": "2026-07-01T00:00:04+09:00",
+   "last_seen": "2026-12-06T16:16:33+09:00"
+  },
+  "sensor 28": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 6.36,
+    "period": [
+     "2026-07-13",
+     "2026-07-19"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 6.19,
+      "night_hours": 96
+     }
+    ]
+   },
+   "n_rows": 236396,
+   "stability_iqr_c": null,
+   "weekly_median_c": 6.2,
+   "weeks": 2,
+   "first_seen": "2026-07-01T00:00:00+09:00",
+   "last_seen": "2026-11-01T10:43:41+09:00"
+  },
+  "sensor 29": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "no_offset",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-03T13:38+09:00",
+      "offset_c": null,
+      "night_hours": 0
+     }
+    ]
+   },
+   "n_rows": 966,
+   "stability_iqr_c": null,
+   "weekly_median_c": null,
+   "weeks": 0,
+   "first_seen": "2026-07-03T13:38:35+09:00",
+   "last_seen": "2026-12-06T02:44:07+09:00"
+  },
+  "sensor 31": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 3.71,
+    "period": [
+     "2026-09-14",
+     "2026-09-20"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 3.68,
+      "night_hours": 198
+     }
+    ]
+   },
+   "n_rows": 532321,
+   "stability_iqr_c": 0.11,
+   "weekly_median_c": 3.69,
+   "weeks": 8,
+   "first_seen": "2026-07-01T00:00:23+09:00",
+   "last_seen": "2026-12-06T14:22:29+09:00"
+  },
+  "sensor 32": {
+   "offset_c": null,
+   "nights": 7,
+   "night_hours": 0,
+   "night_spread_c": null,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": null,
+   "status": "stale",
+   "last_offset": {
+    "offset_c": 7.67,
+    "period": [
+     "2026-08-17",
+     "2026-08-23"
+    ]
+   },
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 7.65,
+      "night_hours": 239
+     }
+    ]
+   },
+   "n_rows": 285924,
+   "stability_iqr_c": 0.21,
+   "weekly_median_c": 7.57,
+   "weeks": 6,
+   "first_seen": "2026-07-01T00:00:20+09:00",
+   "last_seen": "2026-08-24T07:26:18+09:00"
+  },
+  "sensor 33": {
+   "offset_c": 6.71,
+   "nights": 7,
+   "night_hours": 38,
+   "night_spread_c": 1.51,
+   "period": [
+    "2026-11-30",
+    "2026-12-06"
+   ],
+   "reference": "era5_proxy",
+   "status": "current",
+   "last_offset": null,
+   "mac": {
+    "current": "A",
+    "segments": [
+     {
+      "mac_id": "A",
+      "from": "2026-07-01T00:00+09:00",
+      "offset_c": 6.99,
+      "night_hours": 815
+     }
+    ]
+   },
+   "n_rows": 971962,
+   "stability_iqr_c": 0.85,
+   "weekly_median_c": 7.0,
+   "weeks": 21,
+   "first_seen": "2026-07-01T00:00:08+09:00",
+   "last_seen": "2026-12-06T16:16:25+09:00"
+  }
+ }
+}

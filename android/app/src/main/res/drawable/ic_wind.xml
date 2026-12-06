@@ -1,0 +1,13 @@
+<!-- 현재 날씨 시트: 바람 (흐르는 선) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3,9h11.5a3,3 0,1 0,-3 -3 M3,14h15.5a3,3 0,1 1,-3 3 M3,19h6"
+        android:strokeColor="#0EA5A4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
+</vector>

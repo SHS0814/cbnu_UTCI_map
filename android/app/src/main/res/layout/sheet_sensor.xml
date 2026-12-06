@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 지도에서 누른 센서: 이름, 측정값(아직 자리표시), 설치 정보. 줄은 MainActivity가 item_info_row로 채운다. -->
+<!-- 지도에서 누른 센서: 이름, 최근 추정 기온(없으면 자리표시), 설치 정보. 줄은 SensorSheet가 item_info_row로 채운다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
-    android:paddingTop="16dp"
     android:paddingBottom="20dp">
+
+    <include layout="@layout/view_sheet_handle" />
 
     <TextView
         android:id="@+id/sensorTitle"

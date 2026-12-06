@@ -1,0 +1,13 @@
+<!-- 지도 설정 미리보기: 일반 배경 지도 (공원·물·도로·건물) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#F2EFE9" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#C8E6BF" android:pathData="M0,0L30,0L30,22L0,24Z" />
+    <path android:fillColor="#A9D3E0" android:pathData="M50,56C54,46 66,40 80,40L80,56Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:pathData="M0,32L80,26" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:pathData="M42,0L37,56" />
+    <path android:fillColor="#DCD5CA" android:pathData="M48,6h12v9h-12z M64,8h10v12h-10z M8,38h14v10h-14z" />
+</vector>

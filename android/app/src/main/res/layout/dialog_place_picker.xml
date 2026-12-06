@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시간표 항목의 장소를 지도에서 고르기 (PlacePicker): 가운데 핀 아래가 고른 곳.
+     지도를 끌거나 누른 곳으로 옮기고, 위 카드에 건물 이름 또는 '선택한 위치'. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/card_background"
+    android:fitsSystemWindows="true">
+
+    <org.maplibre.android.maps.MapView
+        android:id="@+id/pickerMap"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- 핀 끝이 지도 한가운데: 그림 높이(36dp)만큼 아래 여백을 줘 아래 끝을 가운데에 맞춘다. -->
+    <ImageView
+        android:id="@+id/pickerPin"
+        android:layout_width="28dp"
+        android:layout_height="36dp"
+        android:layout_gravity="center"
+        android:layout_marginBottom="36dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_route_pin_end" />
+
+    <com.google.android.material.card.MaterialCardView
+        style="@style/CampusShade.Card"
+        android:layout_width="match_parent"
+        android:layout_gravity="top"
+        android:layout_margin="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/pickerPlace"
+                style="@style/CampusShade.SheetTitle"
+                android:text="@string/place_picker_point" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/place_picker_hint"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/card_background"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/pickerCancel"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:minHeight="52dp"
+            android:text="@string/entry_cancel" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/pickerConfirm"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="52dp"
+            android:text="@string/place_picker_confirm" />
+    </LinearLayout>
+</FrameLayout>

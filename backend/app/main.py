@@ -13,6 +13,7 @@ from app.access_log import AccessLogMiddleware
 from app.api.routes import router
 from app.config import settings
 from app.db.repository import BuildingRepository
+from app.friends import open_friends, router as friends_router
 from app.services import kma_hub, sensor_api, sensor_live
 from app.services.microclimate import MicroclimateModel
 from app.services.routing import WalkNetwork
@@ -104,6 +105,8 @@ async def lifespan(app: FastAPI):
     )
     app.state.buildings.synchronize_snapshot()
     app.state.sensors = load_sensor_sites()
+    # Opt-in friend location sharing (friends.py): off (503) without a database.
+    app.state.friends = open_friends(settings.database_url)
     # Paths for shade-aware routing (scripts/build_walk_network.py); routing is off without them.
     app.state.walk_network = (
         WalkNetwork(settings.walk_network_data_path) if settings.walk_network_data_path.exists() else None
@@ -165,3 +168,4 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 # Added last so it wraps gzip too and sees every request (see access_log.py).
 app.add_middleware(AccessLogMiddleware, salt=settings.visitor_hash_salt)
 app.include_router(router)
+app.include_router(friends_router)

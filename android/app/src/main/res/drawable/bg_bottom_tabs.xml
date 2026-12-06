@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 맨 아래 탭 배경: 사각형에 위 왼쪽·오른쪽 모서리만 살짝 둥글게 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/card_background" />
+    <corners android:topLeftRadius="16dp" android:topRightRadius="16dp" />
+</shape>

@@ -8,6 +8,11 @@ visitors and tell sessions apart. Coordinates in the query (``*_lat``,
 
 Set ``VISITOR_HASH_SALT`` to keep visitor ids stable across restarts; without
 it a random salt is drawn at start-up and ids change on every restart.
+
+Friend sharing (``/api/friends...``, see friends.py) is logged without its
+query and with ids in the path replaced by ``*``: who is friends with whom
+and where they are never reach the log. Positions only travel in request
+bodies and tokens in the Authorization header, neither of which is logged.
 """
 
 from __future__ import annotations
@@ -58,6 +63,22 @@ def coarse_query(query_string: str) -> dict[str, str]:
     return params
 
 
+FRIENDS_PREFIX = "/api/friends"
+
+
+def is_private_path(path: str) -> bool:
+    return path == FRIENDS_PREFIX or path.startswith(FRIENDS_PREFIX + "/")
+
+
+def logged_path(path: str) -> str:
+    """The path as logged: friend paths keep only their fixed words."""
+    if not is_private_path(path):
+        return path
+    fixed = {"me", "code", "requests", "accept", "decline", "location"}
+    rest = path[len(FRIENDS_PREFIX):].split("/")
+    return FRIENDS_PREFIX + "/".join(part if part in fixed or part == "" else "*" for part in rest)
+
+
 def client_ip(scope) -> str:
     headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
     if headers.get("cf-connecting-ip"):
@@ -101,8 +122,9 @@ class AccessLogMiddleware:
                 "t": datetime.now(SEOUL_TZ).isoformat(timespec="seconds"),
                 "visitor": visitor_id(client_ip(scope), self.salt),
                 "method": scope["method"],
-                "path": scope["path"],
-                "query": coarse_query(scope.get("query_string", b"").decode("latin-1")),
+                "path": logged_path(scope["path"]),
+                "query": {} if is_private_path(scope["path"])
+                else coarse_query(scope.get("query_string", b"").decode("latin-1")),
                 "status": status["code"],
                 "ms": round((time.perf_counter() - started) * 1000),
                 "ua": user_agent(scope),

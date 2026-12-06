@@ -5,13 +5,15 @@ import android.graphics.PointF
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import kr.ac.cbnu.campusshade.Place
+import kr.ac.cbnu.campusshade.RouteStyle
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import kotlin.math.hypot
 
 /**
  * A touch that starts on a route pin drags the pin instead of the map; any
- * other touch goes to the map as before. MapLibre has no draggable marker, so
+ * other touch goes to the map as before. A tap on a pin does nothing, so it
+ * never reaches the map (nor toggles immersive mode). MapLibre has no draggable marker, so
  * this sits in front of the map's own gestures.
  */
 class PinDragger(
@@ -54,6 +56,7 @@ class PinDragger(
                 val role = dragRole ?: return false
                 if (!dragMoved && hypot(event.x - dragDown.x, event.y - dragDown.y) < touchSlop) return true
                 dragMoved = true
+                // 누를 때 잡은 핀 끝과 손가락의 거리를 그대로 두고 따라간다 (튀지 않게).
                 val point = map.projection.fromScreenLocation(PointF(event.x + dragOffset.x, event.y + dragOffset.y))
                 val place = (dragOriginal ?: return true).copy(point = point)
                 pins.move(role, place)
@@ -76,19 +79,16 @@ class PinDragger(
         }
     }
 
-    /** The route pin within reach of a touch at [x], [y] and its screen point, nearest first. */
-    private fun pinNear(x: Float, y: Float): Pair<String, PointF>? {
-        val reach = PIN_TOUCH_DP * mapView.resources.displayMetrics.density
-        return listOfNotNull(pins.place("start")?.let { "start" to it }, pins.place("end")?.let { "end" to it })
+    private val density get() = mapView.resources.displayMetrics.density
+
+    /**
+     * The route pin a touch at [x], [y] lands on and its tip's screen point,
+     * nearest head first. The pin stands above its tip (RouteStyle.pinTouchDistance).
+     */
+    private fun pinNear(x: Float, y: Float): Pair<String, PointF>? =
+        listOfNotNull(pins.place("start")?.let { "start" to it }, pins.place("end")?.let { "end" to it })
             .map { (role, place) -> role to map.projection.toScreenLocation(place.point) }
-            .map { (role, pin) -> Triple(role, pin, hypot(pin.x - x, pin.y - y)) }
-            .filter { it.third <= reach }
+            .mapNotNull { (role, tip) -> RouteStyle.pinTouchDistance(tip.x, tip.y, x, y, density)?.let { Triple(role, tip, it) } }
             .minByOrNull { it.third }
             ?.let { it.first to it.second }
-    }
-
-    private companion object {
-        // 출발·도착 핀(반지름 8 + 테두리 3)보다 넉넉히: 이 안에서 누르면 핀을 끈다.
-        const val PIN_TOUCH_DP = 28f
-    }
 }

@@ -1,0 +1,15 @@
+<!-- 지도 설정 미리보기: 위성 배경 (숲·지붕·도로가 보이는 항공사진 느낌) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#56673F" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#34472A" android:pathData="M0,0L32,0L28,24L0,26Z" />
+    <path android:fillColor="#7A7357" android:pathData="M50,56C54,44 66,40 80,42L80,56Z" />
+    <path android:strokeColor="#B9B3A4" android:strokeWidth="5" android:pathData="M0,32L80,26" />
+    <path android:strokeColor="#B9B3A4" android:strokeWidth="3.5" android:pathData="M42,0L37,56" />
+    <path android:fillColor="#9C9C97" android:pathData="M48,6h12v9h-12z M64,8h10v12h-10z M8,38h14v10h-14z" />
+    <path android:fillColor="#26361D"
+        android:pathData="M6,8m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0 M18,14m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0 M26,42m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+</vector>

@@ -1,0 +1,26 @@
+<!-- 지도 설정 미리보기: 체감온도 (UtciHeatmap 색상표의 시원함 → 더움 띠) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:pathData="M0,0h80v56h-80z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="80"
+                android:endY="56"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF74ADD1" android:offset="0" />
+                <item android:color="#FF66BD63" android:offset="0.3" />
+                <item android:color="#FFFEE08B" android:offset="0.55" />
+                <item android:color="#FFFDAE61" android:offset="0.75" />
+                <item android:color="#FFD73027" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#99FFFFFF" android:strokeWidth="3" android:pathData="M0,41L80,29" />
+    <path android:fillColor="#B3FFFFFF" android:pathData="M28,12h16v12h-16z M54,34h12v10h-12z" />
+</vector>

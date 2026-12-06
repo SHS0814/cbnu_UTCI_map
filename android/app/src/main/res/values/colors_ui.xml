@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 친구·센서 탭의 화면 색: 연회색 둥근 카드, 검은 주 버튼, 남색 강조 (design_ref) -->
+<resources>
+    <color name="ui_card">#F3F4F6</color>
+    <color name="ui_ink">#1C1E26</color>
+    <color name="ui_navy">#363F72</color>
+    <color name="ui_caps">#8B9099</color>
+    <color name="ui_sub">#7A808A</color>
+    <color name="ui_switch_off">#D1D5DB</color>
+</resources>

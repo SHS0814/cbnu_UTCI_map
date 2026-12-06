@@ -52,3 +52,29 @@ CREATE TABLE IF NOT EXISTS sensor_offsets (
     computed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (sensor, period_end)
 );
+
+-- 친구 위치 공유(선택 기능, backend/app/friends.py). 위치는 DB에 두지 않고 API 프로세스 메모리에만 최신 1개.
+CREATE TABLE IF NOT EXISTS friend_users (
+    id UUID PRIMARY KEY,
+    nickname TEXT NOT NULL CHECK (char_length(nickname) BETWEEN 1 AND 20),
+    token_sha256 TEXT NOT NULL UNIQUE,
+    code TEXT NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS friend_requests (
+    id BIGSERIAL PRIMARY KEY,
+    from_user UUID NOT NULL REFERENCES friend_users (id) ON DELETE CASCADE,
+    to_user UUID NOT NULL REFERENCES friend_users (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (from_user, to_user),
+    CHECK (from_user <> to_user)
+);
+CREATE INDEX IF NOT EXISTS friend_requests_to_idx ON friend_requests (to_user);
+CREATE TABLE IF NOT EXISTS friendships (
+    user_a UUID NOT NULL REFERENCES friend_users (id) ON DELETE CASCADE,
+    user_b UUID NOT NULL REFERENCES friend_users (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_a, user_b),
+    CHECK (user_a < user_b)
+);
+CREATE INDEX IF NOT EXISTS friendships_b_idx ON friendships (user_b);

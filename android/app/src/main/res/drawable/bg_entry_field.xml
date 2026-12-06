@@ -1,0 +1,9 @@
+<!-- 일정 창의 칸(이름·장소·메모·시각): 옅은 회색으로 채운 둥근 사각형, 밑줄 없음 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#14000000">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/entry_field" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</ripple>

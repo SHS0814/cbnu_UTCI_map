@@ -1,0 +1,14 @@
+<!-- 지도 설정 미리보기: 바람 화살표 끔 (흐린 화살표에 사선) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#E7ECE4" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,41L80,29L80,35L0,47Z" />
+    <group android:translateX="28" android:translateY="16" android:pivotX="12" android:pivotY="12" android:rotation="50">
+        <path android:fillColor="#B0B6BD" android:pathData="M12,2L18.5,10.5L13.6,10.5L13.6,22L10.4,22L10.4,10.5L5.5,10.5Z" />
+    </group>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M24,46L56,10" />
+    <path android:strokeColor="#5F6368" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M24,46L56,10" />
+</vector>

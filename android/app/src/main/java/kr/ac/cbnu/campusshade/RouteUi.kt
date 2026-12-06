@@ -82,14 +82,16 @@ object RouteSummary {
             }
             "${label(route.kind, mode)}  $length · $sunText$detail"
         }
-        val note = when {
-            routes.size > 1 -> null
-            mode == MODE_NONE && solarAltitude <= 0 -> "해가 진 뒤라 양지·그늘 차이가 없어 최단 경로만 보여요"
-            mode == MODE_NONE -> "쾌적한 날씨라 돌아갈 필요가 없어요"
-            mode == MODE_COLD -> "이 구간에는 30% 안에서 더 따뜻한 길이 없어요"
-            else -> "이 구간에는 30% 안에서 더 시원한 길이 없어요"
-        }
-        return (lines + listOfNotNull(note)).joinToString("\n")
+        return (lines + listOfNotNull(note(mode, routes.size, solarAltitude))).joinToString("\n")
+    }
+
+    /** Why only the shortest route came back; null when there are alternatives. */
+    fun note(mode: String, routeCount: Int, solarAltitude: Double): String? = when {
+        routeCount > 1 -> null
+        mode == MODE_NONE && solarAltitude <= 0 -> "해가 진 뒤라 양지·그늘 차이가 없어 최단 경로만 보여요"
+        mode == MODE_NONE -> "쾌적한 날씨라 돌아갈 필요가 없어요"
+        mode == MODE_COLD -> "이 구간에는 30% 안에서 더 따뜻한 길이 없어요"
+        else -> "이 구간에는 30% 안에서 더 시원한 길이 없어요"
     }
 
     private fun signed(value: Double, unit: String): String =

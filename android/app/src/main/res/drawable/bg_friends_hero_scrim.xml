@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 친구 탭 위 지도 카드: 흰 제목이 읽히도록 위쪽만 살짝 어둡게 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#B3000000" android:centerColor="#59000000" android:endColor="#00000000" />
+</shape>

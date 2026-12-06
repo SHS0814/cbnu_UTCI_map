@@ -1,0 +1,13 @@
+<!-- 요일 동그라미: 고르면 남색, 아니면 옅은 회색 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="oval">
+            <solid android:color="@color/entry_navy" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/entry_field" />
+        </shape>
+    </item>
+</selector>
