@@ -4,6 +4,7 @@ import kr.ac.cbnu.campusshade.MapTapAction.CLOSE_SEARCH_RESULTS
 import kr.ac.cbnu.campusshade.MapTapAction.CLOSE_SELECTION
 import kr.ac.cbnu.campusshade.MapTapAction.HIDE_UI
 import kr.ac.cbnu.campusshade.MapTapAction.OPEN_SENSOR
+import kr.ac.cbnu.campusshade.MapTapAction.PICK_ROUTE_END
 import kr.ac.cbnu.campusshade.MapTapAction.SELECT_BUILDING
 import kr.ac.cbnu.campusshade.MapTapAction.SELECT_BUILDING_AND_SHOW_UI
 import kr.ac.cbnu.campusshade.MapTapAction.SELECT_ROUTE
@@ -64,6 +65,20 @@ class ImmersiveTest {
         assertNull(nav(TapTarget.ROUTE))
         assertNull(nav(TapTarget.BUILDING))
         assertEquals(OPEN_SENSOR, nav(TapTarget.SENSOR))
+    }
+
+    @Test fun pickingAnEndTakesAnyTapFirst() {
+        fun pick(target: TapTarget, hidden: Boolean = false, results: Boolean = false, selection: Boolean = false) =
+            Immersive.onMapTap(hidden, results, selection, target, picking = true)
+        TapTarget.values().forEach { target ->
+            assertEquals(PICK_ROUTE_END, pick(target))
+            // A sensor dot does not open its sheet, and open panels or the hidden UI don't get in the way.
+            assertEquals(PICK_ROUTE_END, pick(target, results = true, selection = true))
+            assertEquals(PICK_ROUTE_END, pick(target, hidden = true))
+        }
+        // Never while navigating.
+        assertNull(Immersive.onMapTap(false, false, false, TapTarget.EMPTY, navigating = true, picking = true))
+        assertEquals(OPEN_SENSOR, Immersive.onMapTap(false, false, false, TapTarget.SENSOR, navigating = true, picking = true))
     }
 
     @Test fun backOnlyActsWhileHidden() {

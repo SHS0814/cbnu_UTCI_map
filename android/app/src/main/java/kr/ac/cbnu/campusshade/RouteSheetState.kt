@@ -50,3 +50,31 @@ object RouteCamera {
         return CameraPadding(margin, top, margin, bottom)
     }
 }
+
+/** The end of a route a tap on the map sets in "pick on map" mode. */
+enum class RouteRole { START, END }
+
+/**
+ * "Pick on map" from the route sheet's title: tapping 출발지 or 도착지 makes the
+ * next single map tap set that end. Pure Kotlin so it can be unit tested.
+ */
+object RoutePick {
+    /** Tapping [tapped]'s name while [current] is being picked: the same name again cancels. */
+    fun afterLabelTap(current: RouteRole?, tapped: RouteRole): RouteRole? = if (current == tapped) null else tapped
+
+    /**
+     * Max widths (px) for the start and end names, [start] and [end] px wide on
+     * one line, sharing [available] px. Both fit: no limit. Otherwise a short
+     * name keeps its width and the other gets the rest, or they split evenly
+     * (and wrap or ellipsize inside their half).
+     */
+    fun titleWidths(available: Int, start: Int, end: Int): Pair<Int, Int> {
+        if (start + end <= available) return Int.MAX_VALUE to Int.MAX_VALUE
+        val half = (available / 2).coerceAtLeast(0)
+        return when {
+            start <= half -> Int.MAX_VALUE to (available - start).coerceAtLeast(0)
+            end <= half -> (available - end).coerceAtLeast(0) to Int.MAX_VALUE
+            else -> half to (available - half).coerceAtLeast(0)
+        }
+    }
+}

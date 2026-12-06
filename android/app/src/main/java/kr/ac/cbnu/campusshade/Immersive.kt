@@ -14,6 +14,8 @@ enum class MapTapAction {
     SELECT_BUILDING_AND_SHOW_UI,
     HIDE_UI,
     SHOW_UI,
+    /** "Pick on map" from the route sheet: the tap (building or point) sets that end. */
+    PICK_ROUTE_END,
 }
 
 /** The screen edge a floating control slides out through in immersive mode. */
@@ -33,6 +35,8 @@ object Immersive {
      * so empty map brings the UI back and elements keep their actions. A tap on
      * a route line selects that route. While navigating only a sensor tap does
      * anything (null: nothing to do), so immersive mode never toggles.
+     * While [picking] an end from the route sheet's title, any tap sets it
+     * (a sensor dot or a route line too), before anything else closes.
      */
     fun onMapTap(
         uiHidden: Boolean,
@@ -40,6 +44,7 @@ object Immersive {
         selectionOpen: Boolean,
         target: TapTarget,
         navigating: Boolean = false,
+        picking: Boolean = false,
     ): MapTapAction? {
         // 안내 중에는 몰입 모드를 켜고 끄지 않는다 (요소 탭은 그대로).
         if (navigating) {
@@ -48,6 +53,7 @@ object Immersive {
                 else -> null
             }
         }
+        if (picking) return MapTapAction.PICK_ROUTE_END
         if (uiHidden) {
             return when (target) {
                 TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR

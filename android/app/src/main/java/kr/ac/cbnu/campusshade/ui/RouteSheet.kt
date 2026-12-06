@@ -1,6 +1,7 @@
 package kr.ac.cbnu.campusshade.ui
 
 import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -13,7 +14,9 @@ import kr.ac.cbnu.campusshade.BarPart
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.RoutePlan
 import kr.ac.cbnu.campusshade.RouteOption
+import kr.ac.cbnu.campusshade.RoutePick
 import kr.ac.cbnu.campusshade.RouteResult
+import kr.ac.cbnu.campusshade.RouteRole
 import kr.ac.cbnu.campusshade.RouteSheetState
 import kr.ac.cbnu.campusshade.RouteStyle
 import kr.ac.cbnu.campusshade.RouteSummary
@@ -22,8 +25,10 @@ import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.databinding.ItemRouteOptionBinding
 
 /**
- * The route bottom sheet that rises once a start or an end is chosen: the
- * names, a card per route (selected one outlined), the legend and "안내 시작".
+ * The route bottom sheet, always on the map tab (hidden only while navigating):
+ * folded to "출발지 → 도착지" and a hint with nothing chosen, then the names, a
+ * card per route (selected one outlined), the legend and "안내 시작". Tapping
+ * the start or end name asks for "pick on map" of that end ([onPick]).
  * Picking a card reports its kind; the sheet only shows what it is given.
  * Expanded it takes at most 55% of the screen; folded (after a pick) it shows
  * only the picked route's summary with "안내 시작", and a tap there opens it.
@@ -35,6 +40,8 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
     var onClear: () -> Unit = {}
     var onSelect: (kind: String) -> Unit = {}
     var onStartNavigation: () -> Unit = {}
+    /** The start or end name in the title was tapped. */
+    var onPick: (RouteRole) -> Unit = {}
     /** How much of the map the sheet covers right now, in px (0 when hidden); follows drags. */
     var onCover: (Int) -> Unit = {}
     private var lastCover = -1
@@ -44,6 +51,12 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
     // 경로가 있어 접힌 시트에 요약(routePeek)을 보일 수 있을 때 true
     private var hasRoutes = false
     private var navBarInset = 0
+    // 지도에서 고르는 중인 끝 (제목의 그 이름을 강조하고, 접힌 시트에 안내 문구를 보인다)
+    private var picking: RouteRole? = null
+    // 고르기 문구에 가려지기 전의 상태 문구
+    private var baseStatus: String? = null
+    private val startBackground: Drawable? = sheet.routeSheetStart.background
+    private val endBackground: Drawable? = sheet.routeSheetEnd.background
     // 다음에 시트가 이 상태에 멈추면 부른다 (카메라 맞추기).
     private var pending: Pair<Int, (Int) -> Unit>? = null
 
@@ -81,6 +94,11 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
             }
         })
         sheet.routeSheetClose.setOnClickListener { onClear() }
+        sheet.routeSheetStart.setOnClickListener { onPick(RouteRole.START) }
+        sheet.routeSheetEnd.setOnClickListener { onPick(RouteRole.END) }
+        sheet.routeSheetTitle.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) sheet.routeSheetTitle.post { fitTitle() }
+        }
         sheet.startNavButton.setOnClickListener { onStartNavigation() }
         sheet.routePeekStart.setOnClickListener { onStartNavigation() }
         sheet.routePeek.setOnClickListener { moveTo(RouteSheetState.afterPeekTap()) }
@@ -139,8 +157,9 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
     // 접힌 높이: 손잡이 + 요약(경로가 있을 때) 또는 제목·문구, 그리고 내비게이션 바.
     private fun updatePeekHeight() {
         val root = sheet.root
+        val summary = showsSummary()
         val target = when {
-            hasRoutes -> sheet.routePeek
+            summary -> sheet.routePeek
             sheet.routeSheetStatus.visibility == View.VISIBLE -> sheet.routeSheetStatus
             else -> sheet.routeSheetTitle
         }
@@ -148,18 +167,44 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
         val bottom = IntArray(2).also { target.getLocationInWindow(it) }[1] + target.height -
             IntArray(2).also { root.getLocationInWindow(it) }[1] - root.translationY.toInt()
         // 요약은 내비게이션 바만큼의 여백을 이미 품고 있다.
-        val peek = if (hasRoutes) bottom else bottom + (12 * density).toInt() + navBarInset
+        val peek = if (summary) bottom else bottom + (12 * density).toInt() + navBarInset
         if (peek > 0 && peek != behavior.peekHeight) behavior.peekHeight = peek
     }
 
     // 1이면 접힌 상태: 요약이 내용 위를 덮는다. 펼칠수록 옅어지고, 다 펼치면 손가락도 받지 않는다.
     private fun showPeek(amount: Float) {
-        val a = if (hasRoutes) amount.coerceIn(0f, 1f) else 0f
+        val a = if (showsSummary()) amount.coerceIn(0f, 1f) else 0f
         sheet.routePeek.alpha = a
         sheet.routePeek.visibility = if (a > 0.02f) View.VISIBLE else View.INVISIBLE
     }
 
+    // 고르는 중에는 요약 대신 제목과 '지도에서 …를 눌러 주세요'가 접힌 시트에 보인다.
+    private fun showsSummary() = hasRoutes && picking == null
+
     private val density get() = activity.resources.displayMetrics.density
+
+    /** Nothing chosen: folded to "출발지 → 도착지" (each tappable) and a hint, without X. */
+    fun showEmpty() {
+        title(null, null)
+        status(activity.getString(R.string.route_empty_hint))
+        showRouteParts(false)
+        rise()
+    }
+
+    /**
+     * "Pick on map" for [role] (null: stop): its name is outlined, the sheet
+     * folds and its status line says to tap the map.
+     */
+    fun showPick(role: RouteRole?) {
+        picking = role
+        sheet.routeSheetStart.background = if (role == RouteRole.START) activity.getDrawable(R.drawable.bg_route_pick) else startBackground
+        sheet.routeSheetEnd.background = if (role == RouteRole.END) activity.getDrawable(R.drawable.bg_route_pick) else endBackground
+        describeTitle()
+        status(baseStatus)
+        showPeek(if (behavior.state == BottomSheetBehavior.STATE_COLLAPSED) 1f else 0f)
+        if (role != null) moveTo(SheetSpot.COLLAPSED)
+        sheet.root.post { updatePeekHeight() }
+    }
 
     /** Only one end chosen: "출발지 → 도착지" with the missing one, and what to do. */
     fun showPicking(startName: String?, endName: String?) {
@@ -275,18 +320,68 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
     private fun rise() {
         if (!wanted) {
             wanted = true
-            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            // 아무것도 고르지 않았으면 펼칠 것이 없으니 접힌 채로 올린다.
+            behavior.state = if (isEmpty()) BottomSheetBehavior.STATE_COLLAPSED else BottomSheetBehavior.STATE_EXPANDED
         }
     }
 
+    private var startName: String? = null
+    private var endName: String? = null
+
+    private fun isEmpty() = startName == null && endName == null
+
     private fun title(startName: String?, endName: String?) {
-        sheet.routeSheetTitle.text = "${startName ?: activity.getString(R.string.route_start_unset)} → " +
-            (endName ?: activity.getString(R.string.route_end_unset))
+        this.startName = startName
+        this.endName = endName
+        sheet.routeSheetStart.text = startName ?: activity.getString(R.string.route_start_unset)
+        sheet.routeSheetEnd.text = endName ?: activity.getString(R.string.route_end_unset)
+        // 아무것도 없으면 지울 것도 없다: X와 '경로' 머리말을 빼서 접힌 시트를 낮게 둔다.
+        val empty = isEmpty()
+        sheet.routeSheetClose.visibility = if (empty) View.GONE else View.VISIBLE
+        sheet.routeSheetLabel.visibility = if (empty) View.GONE else View.VISIBLE
+        describeTitle()
+        fitTitle()
+    }
+
+    private fun describeTitle() {
+        fun describe(view: android.widget.TextView, role: RouteRole, name: CharSequence) {
+            val unset = activity.getString(if (role == RouteRole.START) R.string.route_start_unset else R.string.route_end_unset)
+            view.contentDescription = if (picking == role) {
+                activity.getString(R.string.route_picking_description, unset)
+            } else {
+                activity.getString(
+                    if (role == RouteRole.START) R.string.route_pick_start_description else R.string.route_pick_end_description,
+                    name,
+                )
+            }
+        }
+        describe(sheet.routeSheetStart, RouteRole.START, sheet.routeSheetStart.text)
+        describe(sheet.routeSheetEnd, RouteRole.END, sheet.routeSheetEnd.text)
+    }
+
+    // 두 이름이 한 줄에 다 들어가지 않으면 짧은 쪽은 그대로, 긴 쪽(둘 다 길면 반씩)이 줄바꿈·말줄임한다.
+    private fun fitTitle() {
+        val row = sheet.routeSheetTitle
+        if (row.width == 0) return
+        val start = sheet.routeSheetStart
+        val end = sheet.routeSheetEnd
+        fun natural(v: android.widget.TextView) =
+            kotlin.math.ceil(v.paint.measureText(v.text.toString())).toInt() + v.paddingLeft + v.paddingRight
+        val available = row.width - row.paddingLeft - row.paddingRight - sheet.routeSheetArrow.width
+        val (startMax, endMax) = RoutePick.titleWidths(available, natural(start), natural(end))
+        if (start.maxWidth != startMax) start.maxWidth = startMax
+        if (end.maxWidth != endMax) end.maxWidth = endMax
     }
 
     private fun status(text: String?) {
-        sheet.routeSheetStatus.visibility = if (text == null) View.GONE else View.VISIBLE
-        sheet.routeSheetStatus.text = text
+        baseStatus = text
+        val shown = when (picking) {
+            RouteRole.START -> activity.getString(R.string.route_tap_start_hint)
+            RouteRole.END -> activity.getString(R.string.route_tap_end_hint)
+            null -> text
+        }
+        sheet.routeSheetStatus.visibility = if (shown == null) View.GONE else View.VISIBLE
+        sheet.routeSheetStatus.text = shown
     }
 
     // 접힌 시트의 요약: 고른 경로의 색 점, 이름, "11분 · 788 m · 햇빛 3.2분", 막대

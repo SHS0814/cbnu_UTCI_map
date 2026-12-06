@@ -144,6 +144,11 @@ class MainActivity : AppCompatActivity() {
     // 길찾기: 출발지·도착지(검색한 건물 또는 지도에서 길게 누른 곳)
     private var routeStart: Place? = null
     private var routeEnd: Place? = null
+    // 경로 시트 제목에서 이름을 눌러 지도에서 고르는 중인 끝 (다음 지도 탭이 정한다)
+    private var pickRole: RouteRole? = null
+    private val pickBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = setPickRole(null)
+    }
     private var routeCall: Call? = null
     // 받은 경로들과 그중 고른 것 (처음에는 추천 경로)
     private var routeResult: RouteResult? = null
@@ -218,13 +223,18 @@ class MainActivity : AppCompatActivity() {
                 MainTab.SENSORS -> { sensorScreen.onShown(); refreshLiveSensors() }
                 MainTab.MAP -> Unit
             }
+            if (tab != MainTab.MAP) setPickRole(null)
         }
         // 몰입 모드보다 나중에 등록해 뒤로 가기를 먼저 받는다: 안내 중이면 안내를 끝낸다.
         onBackPressedDispatcher.addCallback(this, navBack)
+        // 지도에서 고르기는 안내 중에는 없으므로 순서는 상관없다: 뒤로 가기는 고르기만 취소한다.
+        onBackPressedDispatcher.addCallback(this, pickBack)
 
         setToCurrentTime(requestImmediately = false)
         configureControls()
         configureSearch()
+        // 경로 시트는 지도 탭에 늘 접혀 있다: "출발지 → 도착지"를 눌러 지도에서 고른다.
+        routeSheet.showEmpty()
         updateDataDateLabel()
         requestWeather()
         binding.mapView.getMapAsync { mapLibreMap ->
@@ -241,7 +251,12 @@ class MainActivity : AppCompatActivity() {
             // 숨김 중에 길게 눌러 고르면 경로 안내가 보이도록 UI를 다시 꺼낸다.
             mapLibreMap.addOnMapLongClickListener { point ->
                 // 안내 중에는 출발·도착을 바꾸지 않는다.
-                if (!navigating) { immersive.show(); search.hideResults(); pickRoutePoint(point) }
+                // 시트 제목에서 고르는 중이면 그 끝을 이 자리로 정한다.
+                when {
+                    navigating -> Unit
+                    pickRole != null -> finishPick(point, null)
+                    else -> { immersive.show(); search.hideResults(); pickRoutePoint(point) }
+                }
                 true
             }
             mapLibreMap.addOnMapClickListener { point -> onMapTapped(point) }
@@ -299,6 +314,7 @@ class MainActivity : AppCompatActivity() {
         routeSheet.onClear = { clearRoute() }
         routeSheet.onSelect = { kind -> selectRoute(kind) }
         routeSheet.onStartNavigation = { startNavigation() }
+        routeSheet.onPick = { role -> onPickLabel(role) }
         // 경로 시트가 올라와 있으면 선택 카드(출발/도착)와 아래 컨트롤을 시트 위로 올린다.
         routeSheet.onCover = { px -> binding.bottomContainer.translationY = -px.toFloat() }
         binding.navEndButton.setOnClickListener { endNavigation() }
@@ -472,7 +488,9 @@ class MainActivity : AppCompatActivity() {
             else -> TapTarget.EMPTY
         }
         val selectionOpen = binding.selectionCard.visibility == View.VISIBLE
-        when (Immersive.onMapTap(immersive.isHidden, search.isShowingResults, selectionOpen, target, navigating)) {
+        when (Immersive.onMapTap(immersive.isHidden, search.isShowingResults, selectionOpen, target, navigating, pickRole != null)) {
+            // 센서 점·경로 선 위라도 그 자리(건물이면 건물)를 고른다.
+            MapTapAction.PICK_ROUTE_END -> finishPick(point, building ?: buildingAt(screen))
             MapTapAction.CLOSE_SEARCH_RESULTS -> search.hideResults()
             MapTapAction.CLOSE_SELECTION -> search.hideSelection()
             MapTapAction.OPEN_SENSOR -> sensorSheet.show(sensor ?: return true)
@@ -565,8 +583,41 @@ class MainActivity : AppCompatActivity() {
         onRouteEndsChanged()
     }
 
+    // ---- 지도에서 고르기 (경로 시트 제목의 출발지·도착지) ----
+
+    // 이름을 누르면 그 끝을 지도에서 고르고, 같은 이름을 다시 누르면 취소한다.
+    private fun onPickLabel(role: RouteRole) {
+        if (navigating) return
+        val next = RoutePick.afterLabelTap(pickRole, role)
+        if (next != null) {
+            immersive.show()
+            search.hideResults()
+            search.hideSelection()
+        }
+        setPickRole(next)
+    }
+
+    private fun setPickRole(role: RouteRole?) {
+        if (role == pickRole) return
+        pickRole = role
+        pickBack.isEnabled = role != null
+        routeSheet.showPick(role)
+    }
+
+    // 고르는 중의 지도 탭: 건물이면 출발/도착 버튼처럼 그 건물, 아니면 길게 누르기처럼 그 자리.
+    private fun finishPick(point: LatLng, building: Building?) {
+        val role = pickRole ?: return
+        val place = building?.let { Place(it.label, it.latLng()) } ?: Place(getString(R.string.route_map_point), point)
+        if (role == RouteRole.START) routeStart = place else routeEnd = place
+        search.hideResults()
+        search.hideSelection()
+        onRouteEndsChanged()
+    }
+
     // 출발·도착이 다 정해지면 경로를 구하고, 하나만 있으면 나머지를 고르라고 안내한다.
     private fun onRouteEndsChanged() {
+        // 어떤 길로든 끝이 바뀌면 지도에서 고르기는 끝난다.
+        setPickRole(null)
         showRouteEnds()
         val start = routeStart
         val end = routeEnd
@@ -576,7 +627,7 @@ class MainActivity : AppCompatActivity() {
         }
         routeCall?.cancel()
         clearRouteLines()
-        if (start == null && end == null) routeSheet.hide() else routeSheet.showPicking(start?.name, end?.name)
+        if (start == null && end == null) routeSheet.showEmpty() else routeSheet.showPicking(start?.name, end?.name)
     }
 
     // ---- 내 위치 ----
@@ -997,6 +1048,7 @@ class MainActivity : AppCompatActivity() {
         immersive.show()
         search.hideResults()
         search.hideSelection()
+        setPickRole(null)
         routeSheet.hide()
         binding.searchContainer.visibility = View.INVISIBLE
         binding.navBanner.visibility = View.VISIBLE
@@ -1096,6 +1148,8 @@ class MainActivity : AppCompatActivity() {
         if (routeResult != null) {
             showSelectedRoute()
             moveRouteSheet(SheetSpot.COLLAPSED, fitCamera = true)
+        } else {
+            onRouteEndsChanged()
         }
     }
 
@@ -1113,12 +1167,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun clearRoute() {
+        setPickRole(null)
         routeCall?.cancel()
         routeStart = null
         routeEnd = null
         clearRouteLines()
         showRouteEnds()
-        routeSheet.hide()
+        // 시트는 접힌 빈 상태("출발지 → 도착지")로 남는다.
+        routeSheet.showEmpty()
         // 경로를 맞추느라 평평하게 했던 지도를 3D 설정대로 되돌린다.
         if (is3d) map?.animateCamera(CameraUpdateFactory.tiltTo(MapStyle.TILT_3D), 600)
     }

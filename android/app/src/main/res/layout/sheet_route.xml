@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 경로 바텀시트 (RouteSheet, activity_main의 routeSheetHost 안): 손잡이, '경로'와 '출발 → 도착', 둥근 X,
+<!-- 경로 바텀시트 (RouteSheet, activity_main의 routeSheetHost 안): 지도 탭에 늘 접혀 있다. 손잡이, '경로'와
+     '출발 → 도착'(각 이름을 누르면 지도에서 고르기), 둥근 X,
      경로 카드 목록, 범례와 근거, '안내 시작'. 출발·도착 중 하나만 있으면 안내 문구만, 계산 중·오류도 문구로.
      펼치면 화면의 55%까지(카드는 안에서 스크롤), 경로를 고르면 접혀서 맨 위의 요약(routePeek: 고른 경로의
      색 점·이름·분·거리·막대·안내 시작)만 남는다. 요약은 내용 위에 겹쳐 있고 펼칠수록 옅어진다. -->
@@ -55,6 +56,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/routeSheetLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/route_sheet_label"
@@ -62,16 +64,36 @@
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <!-- 출발지 → 도착지: 이름을 누르면 지도에서 그 끝을 고른다 (RouteSheet.pickMode). -->
+                    <LinearLayout
                         android:id="@+id/routeSheetTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:accessibilityHeading="true"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:textColor="@color/text_primary"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/routeSheetStart"
+                            style="@style/CampusShade.RouteSheetEnd"
+                            android:textColor="@color/route_start" />
+
+                        <TextView
+                            android:id="@+id/routeSheetArrow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:importantForAccessibility="no"
+                            android:paddingHorizontal="2dp"
+                            android:text="→"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/routeSheetEnd"
+                            style="@style/CampusShade.RouteSheetEnd"
+                            android:textColor="@color/route_end" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <ImageButton

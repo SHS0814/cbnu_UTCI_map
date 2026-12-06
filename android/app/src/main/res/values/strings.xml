@@ -94,6 +94,12 @@
     <string name="nav_reroute_failed">경로를 다시 찾지 못했어요. 잠시 후 다시 눌러 주세요.</string>
     <string name="route_loading">경로 계산 중…</string>
     <string name="route_failed">경로를 찾지 못했어요. 캠퍼스 길 근처를 골라 주세요.</string>
+    <string name="route_empty_hint">출발지나 도착지를 누르고 지도에서 골라 주세요.</string>
+    <string name="route_tap_start_hint">지도에서 출발지를 눌러 주세요</string>
+    <string name="route_tap_end_hint">지도에서 도착지를 눌러 주세요</string>
+    <string name="route_pick_start_description">출발지 %1$s. 눌러서 지도에서 출발지 고르기</string>
+    <string name="route_pick_end_description">도착지 %1$s. 눌러서 지도에서 도착지 고르기</string>
+    <string name="route_picking_description">%1$s 고르는 중. 다시 누르면 취소</string>
     <string name="route_map_point">지도에서 고른 곳</string>
 
     <!-- 나침반·내 위치 -->
