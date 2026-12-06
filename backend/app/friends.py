@@ -5,8 +5,9 @@ start-up like the sensor tables); without ``DATABASE_URL`` every endpoint
 answers 503 and the rest of the API is untouched.
 
 Positions are never written anywhere: only each user's latest one is kept in
-this process's memory, and it is dropped 10 minutes after its last update, at
-the end of the chosen sharing time, on ``DELETE /api/friends/location``, or
+this process's memory, and it is dropped 10 minutes after its last update
+(so a share without a fixed end stops by itself once the phone stops sending),
+at the end of a chosen sharing time (older app builds), on ``DELETE /api/friends/location``, or
 with the account. A restart forgets them all. The access log (access_log.py)
 keeps no query or ids for these paths; tokens travel in the Authorization
 header, which is never logged, and only their SHA-256 is stored.
@@ -386,7 +387,7 @@ class SharedLocation:
     lon: float
     accuracy_m: float
     updated_at: datetime
-    share_minutes: int
+    share_minutes: int | None
     sharing_until: datetime
 
     @property
@@ -409,9 +410,13 @@ class LocationBook:
             return None
         return entry
 
-    def put(self, user_id: str, lat: float, lon: float, accuracy_m: float, share_minutes: int) -> SharedLocation:
+    def put(self, user_id: str, lat: float, lon: float, accuracy_m: float,
+            share_minutes: int | None = None) -> SharedLocation:
         """Starts sharing for ``share_minutes`` from now, or updates the running
         share (its end stays where it was; another duration starts over).
+        Without ``share_minutes`` (the app's on/off switch) the share has no fixed
+        end: every update moves it to now + FRESH_FOR, so it ends by itself
+        10 minutes after the phone stops sending.
         Raises RateLimited when the running share was updated < 15 s ago."""
         now = self._clock()
         with self._lock:
@@ -420,7 +425,9 @@ class LocationBook:
                 wait = current.updated_at + LOCATION_MIN_INTERVAL - now
                 if wait > timedelta(0):
                     raise RateLimited(wait)
-                until = current.sharing_until
+                until = current.sharing_until if share_minutes is not None else now + FRESH_FOR
+            elif share_minutes is None:
+                until = now + FRESH_FOR
             else:
                 until = now + timedelta(minutes=share_minutes)
             entry = SharedLocation(lat, lon, accuracy_m, now, share_minutes, until)
@@ -532,7 +539,8 @@ class LocationBody(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     accuracy_m: float = Field(ge=0, le=100_000)
-    share_minutes: Literal[30, 60, 180]
+    # Omitted by the app's on/off switch (no fixed end); 30/60/180 from older builds.
+    share_minutes: Literal[30, 60, 180] | None = None
 
 
 def iso(value: datetime | None) -> str | None:

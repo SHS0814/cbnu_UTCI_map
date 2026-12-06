@@ -58,8 +58,10 @@ def befriend(client, a, b):
 
 
 def share(client, user, lat=36.628, lon=127.456, minutes=30):
-    return client.put("/api/friends/location", headers=auth(user),
-                      json={"lat": lat, "lon": lon, "accuracy_m": 12.0, "share_minutes": minutes})
+    body = {"lat": lat, "lon": lon, "accuracy_m": 12.0}
+    if minutes is not None:
+        body["share_minutes"] = minutes
+    return client.put("/api/friends/location", headers=auth(user), json=body)
 
 
 def friends_of(client, user):
@@ -190,6 +192,45 @@ def test_location_rate_limit_and_share_end(client, clock):
         assert share(client, a).json()["sharing_until"] == "2026-10-01T12:30:00+00:00"
     clock.advance(minutes=5)
     assert friends_of(client, b)["A"]["location"] is None  # 12:30:05: the share has ended
+
+
+def test_share_without_minutes_has_no_fixed_end(client, clock):
+    """The app's on/off switch: no share_minutes, so the share lasts as long as
+    the phone keeps sending and ends 10 minutes after the last update."""
+    a, b = signup(client, "A"), signup(client, "B", ip="198.51.100.2")
+    befriend(client, a, b)
+    first = share(client, a, minutes=None)
+    assert first.status_code == 200
+    assert first.json() == {"sharing_until": "2026-10-01T12:10:00+00:00", "expires_at": "2026-10-01T12:10:00+00:00"}
+    clock.advance(seconds=5)
+    assert share(client, a, minutes=None).status_code == 429
+    # Updates (the app sends every 30 s; 5 min steps here) keep it going past any old duration.
+    for _ in range(4 * 12):
+        clock.advance(minutes=5)
+        assert share(client, a, minutes=None).status_code == 200
+    now = clock()
+    seen = friends_of(client, b)["A"]
+    assert seen["location"]["updated_at"] == now.isoformat(timespec="seconds")
+    until = (now + timedelta(minutes=10)).isoformat(timespec="seconds")
+    assert seen["sharing_until"] == until
+    assert client.get("/api/friends", headers=auth(a)).json()["me"]["sharing_until"] == until
+    # The phone stops sending (app in the background): gone 10 minutes later.
+    clock.advance(minutes=9, seconds=59)
+    assert friends_of(client, b)["A"]["location"] is not None
+    clock.advance(seconds=1)
+    assert friends_of(client, b)["A"]["location"] is None
+    assert client.get("/api/friends", headers=auth(a)).json()["me"]["sharing_until"] is None
+
+
+def test_switching_between_fixed_and_open_shares(client, clock):
+    a, b = signup(client, "A"), signup(client, "B", ip="198.51.100.2")
+    befriend(client, a, b)
+    assert share(client, a, minutes=30).json()["sharing_until"] == "2026-10-01T12:30:00+00:00"
+    clock.advance(seconds=1)
+    # A newer app build drops the duration: the share becomes open-ended.
+    assert share(client, a, minutes=None).json()["sharing_until"] == "2026-10-01T12:10:01+00:00"
+    clock.advance(seconds=1)
+    assert share(client, a, minutes=60).json()["sharing_until"] == "2026-10-01T13:00:02+00:00"
 
 
 def test_stop_and_delete_drop_the_location(client, clock):
