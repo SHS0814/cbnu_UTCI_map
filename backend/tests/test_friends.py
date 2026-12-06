@@ -9,7 +9,9 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.access_log import AccessLogMiddleware
-from app.friends import CODE_ALPHABET, Friends, MemoryFriendStore, router
+from app.friends import (
+    CODE_ALPHABET, SIGNUP_LIMIT, Friends, MemoryFriendStore, PostgresFriendStore, StoreUnavailable, router,
+)
 
 
 class Clock:
@@ -217,7 +219,7 @@ def test_request_and_signup_rate_limits(client):
     statuses = [client.post("/api/friends/requests", json={"code": "ZZZZZZ"}, headers=auth(a)).status_code
                 for _ in range(11)]
     assert statuses[-1] == 429 and 429 not in statuses[:10]
-    for i in range(5):
+    for i in range(SIGNUP_LIMIT):
         signup(client, f"S{i}", ip="203.0.113.9")
     assert client.post("/api/friends/me", json={"nickname": "x"}, headers={"CF-Connecting-IP": "203.0.113.9"}).status_code == 429
 
@@ -241,3 +243,65 @@ def test_access_log_has_no_ids_tokens_or_positions(client, caplog):
     paths = {json.loads(line)["path"] for line in lines}
     assert "/api/friends/*" in paths and "/api/friends/requests/*/accept" in paths
     assert all(json.loads(line)["query"] == {} for line in lines)
+
+
+class DownStore(MemoryFriendStore):
+    def user_by_token(self, token_hash):
+        raise StoreUnavailable
+
+    def create_user(self, nickname, token_hash, code):
+        raise StoreUnavailable
+
+
+def test_database_down_is_503_not_500(clock, caplog):
+    app = FastAPI()
+    app.include_router(router)
+    app.state.friends = Friends(DownStore(clock), clock)
+    client = TestClient(app, raise_server_exceptions=False)
+    put = client.put("/api/friends/location", headers={"Authorization": "Bearer secret-token"},
+                     json={"lat": 36.6282, "lon": 127.4567, "accuracy_m": 5, "share_minutes": 30})
+    assert put.status_code == 503 and put.json() == {"detail": "friends_unavailable"}
+    assert client.post("/api/friends/me", json={"nickname": "a"}).status_code == 503
+    assert "secret-token" not in caplog.text and "36.6282" not in caplog.text
+
+
+@pytest.fixture
+def pg_client(clock):
+    """The same API on a real Postgres: set FRIENDS_TEST_DATABASE_URL to a throwaway database."""
+    import os
+
+    url = os.getenv("FRIENDS_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("FRIENDS_TEST_DATABASE_URL is not set")
+    psycopg = pytest.importorskip("psycopg")
+    with psycopg.connect(url) as connection:
+        connection.execute("DROP TABLE IF EXISTS friendships, friend_requests, friend_users")
+    app = FastAPI()
+    app.include_router(router)
+    app.state.friends = Friends(PostgresFriendStore(url), clock)
+    return TestClient(app)
+
+
+def test_postgres_end_to_end(pg_client):
+    client = pg_client
+    a, b, c = signup(client, "A"), signup(client, "B", ip="198.51.100.2"), signup(client, "C", ip="198.51.100.3")
+    assert befriend(client, a, b)["status"] == "pending"
+    # Asking back is accepting, on the database too.
+    assert client.post("/api/friends/requests", json={"code": a["code"].lower()}, headers=auth(c)).json()["status"] == "pending"
+    assert client.post("/api/friends/requests", json={"code": c["code"]}, headers=auth(a)).json()["status"] == "accepted"
+    assert set(friends_of(client, a)) == {"B", "C"}
+    assert share(client, b).status_code == 200
+    assert friends_of(client, a)["B"]["location"]["lat"] == 36.628
+    seen_by_c = friends_of(client, c)
+    assert set(seen_by_c) == {"A"} and seen_by_c["A"]["location"] is None
+    assert client.patch("/api/friends/me", json={"nickname": "B2"}, headers=auth(b)).status_code == 200
+    renewed = client.post("/api/friends/me/code", headers=auth(b)).json()["code"]
+    assert renewed != b["code"] and client.get("/api/friends/me", headers=auth(b)).json()["code"] == renewed
+    assert client.delete(f"/api/friends/{b['user_id']}", headers=auth(a)).status_code == 204
+    assert "B2" not in friends_of(client, a)
+    request = client.post("/api/friends/requests", json={"code": renewed}, headers=auth(c)).json()
+    assert client.post(f"/api/friends/requests/{request['request_id']}/decline", headers=auth(b)).status_code == 204
+    assert client.get("/api/friends/requests", headers=auth(b)).json() == {"incoming": [], "outgoing": []}
+    assert client.delete("/api/friends/me", headers=auth(a)).status_code == 204
+    assert client.get("/api/friends/me", headers=auth(a)).status_code == 401
+    assert friends_of(client, c) == {}

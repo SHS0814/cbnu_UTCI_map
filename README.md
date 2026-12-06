@@ -227,7 +227,7 @@ adb reverse tcp:8000 tcp:8000
 - 위치는 DB·파일·로그에 쓰지 않습니다. API 프로세스 메모리의 사용자별 **최신 1개**만 두고, 마지막 갱신 10분 뒤, 고른 공유 시간이 끝날 때, `DELETE /api/friends/location`, ID 삭제 중 가장 이른 때에 버립니다. 재시작하면 모두 사라지고 이력은 없습니다.
 - 위치는 서로 수락한 친구에게만, 10분 안의 것만 보입니다.
 - 접속 기록(`access_log.py`)은 `/api/friends…` 경로의 쿼리를 남기지 않고 경로 속 id를 `*`로 바꿉니다. 토큰은 `Authorization` 헤더로만 오가므로 기록되지 않습니다.
-- 위치 PUT은 사용자당 15초에 한 번, 친구 요청·새 코드는 10분에 10번, ID 만들기는 주소당 10분에 5번까지입니다(넘으면 429).
+- 위치 PUT은 사용자당 15초에 한 번, 친구 요청·새 코드는 10분에 10번, ID 만들기는 주소당 10분에 30번까지입니다(넘으면 429; 캠퍼스 Wi-Fi·통신사 NAT 뒤에서는 여러 폰이 한 주소를 씁니다). 실행 중 DB에 닿지 않으면 친구 API는 500 대신 503 `friends_unavailable`을 돌려줍니다(로그는 한 줄).
 - 친구 관계는 PostGIS의 `friend_users`, `friend_requests`, `friendships` 표에 있고(시작할 때 `CREATE TABLE IF NOT EXISTS`, `infra/db/init.sql`에도 있음) 사용자를 지우면 `ON DELETE CASCADE`로 함께 지워집니다. `DATABASE_URL`이 없으면 친구 엔드포인트만 503이고 나머지 API는 그대로입니다.
 
 ### 폰 BLE 수집

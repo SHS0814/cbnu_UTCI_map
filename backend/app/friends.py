@@ -28,6 +28,8 @@ from typing import Callable, Literal, Protocol
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field, field_validator
 
 logger = logging.getLogger(__name__)
@@ -43,7 +45,8 @@ LOCATION_MIN_INTERVAL = timedelta(seconds=15)
 ACTION_LIMIT = 10
 ACTION_WINDOW = timedelta(minutes=10)
 # New IDs: per client address (hashed in memory only), in a sliding window.
-SIGNUP_LIMIT = 5
+# Generous, since a campus Wi-Fi or a carrier NAT puts many phones behind one address.
+SIGNUP_LIMIT = 30
 SIGNUP_WINDOW = timedelta(minutes=10)
 
 Clock = Callable[[], datetime]
@@ -79,6 +82,10 @@ def clean_nickname(value: str) -> str:
 
 class CodeTaken(Exception):
     pass
+
+
+class StoreUnavailable(Exception):
+    """The database cannot be reached; the endpoints answer 503 (see FriendsRoute)."""
 
 
 class FriendStore(Protocol):
@@ -239,7 +246,10 @@ class PostgresFriendStore:
             connection.execute(SCHEMA)
 
     def _connect(self):
-        return self._psycopg.connect(self.database_url)
+        try:
+            return self._psycopg.connect(self.database_url, connect_timeout=5)
+        except self._psycopg.OperationalError as error:
+            raise StoreUnavailable from error
 
     def _one(self, sql, params=()):
         with self._connect() as connection, connection.cursor() as cursor:
@@ -485,7 +495,24 @@ def open_friends(database_url: str | None) -> Friends | None:
 # ---- endpoints ----
 
 
-router = APIRouter(prefix="/api/friends", tags=["friends"])
+class FriendsRoute(APIRoute):
+    """A database that is down answers 503 friends_unavailable (which the app
+    already shows) with one log line, not a 500 and a traceback per poll."""
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def guarded(request: Request) -> Response:
+            try:
+                return await handler(request)
+            except StoreUnavailable:
+                logger.warning("friends: database unavailable")
+                return JSONResponse({"detail": "friends_unavailable"}, status_code=503)
+
+        return guarded
+
+
+router = APIRouter(prefix="/api/friends", tags=["friends"], route_class=FriendsRoute)
 
 
 class NicknameBody(BaseModel):
