@@ -35,6 +35,9 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
     var onClear: () -> Unit = {}
     var onSelect: (kind: String) -> Unit = {}
     var onStartNavigation: () -> Unit = {}
+    /** How much of the map the sheet covers right now, in px (0 when hidden); follows drags. */
+    var onCover: (Int) -> Unit = {}
+    private var lastCover = -1
 
     val isShown: Boolean get() = wanted
     private var wanted = false
@@ -59,6 +62,7 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
                 if (wanted && (newState == BottomSheetBehavior.STATE_EXPANDED || newState == BottomSheetBehavior.STATE_COLLAPSED)) {
                     behavior.isHideable = false
                 }
+                reportCover()
                 when (newState) {
                     BottomSheetBehavior.STATE_COLLAPSED -> showPeek(1f)
                     BottomSheetBehavior.STATE_EXPANDED -> showPeek(0f)
@@ -71,7 +75,10 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
                 }
             }
 
-            override fun onSlide(bottomSheet: View, slideOffset: Float) = showPeek(1f - slideOffset)
+            override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                showPeek(1f - slideOffset)
+                reportCover()
+            }
         })
         sheet.routeSheetClose.setOnClickListener { onClear() }
         sheet.startNavButton.setOnClickListener { onStartNavigation() }
@@ -95,7 +102,10 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
         host.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (bottom - top != oldBottom - oldTop) behavior.maxHeight = RouteSheetState.maxHeight(bottom - top)
         }
-        sheet.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updatePeekHeight() }
+        sheet.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updatePeekHeight()
+            reportCover()
+        }
     }
 
     /** Moves the sheet to [to]; [then] gets the height of the sheet over the map once it rests there. */
@@ -109,6 +119,14 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
         } else {
             pending = then?.let { state to it }
             behavior.state = state
+        }
+    }
+
+    private fun reportCover() {
+        val cover = if (behavior.state == BottomSheetBehavior.STATE_HIDDEN) 0 else visibleHeight()
+        if (cover != lastCover) {
+            lastCover = cover
+            onCover(cover)
         }
     }
 

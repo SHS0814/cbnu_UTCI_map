@@ -299,6 +299,8 @@ class MainActivity : AppCompatActivity() {
         routeSheet.onClear = { clearRoute() }
         routeSheet.onSelect = { kind -> selectRoute(kind) }
         routeSheet.onStartNavigation = { startNavigation() }
+        // 경로 시트가 올라와 있으면 선택 카드(출발/도착)와 아래 컨트롤을 시트 위로 올린다.
+        routeSheet.onCover = { px -> binding.bottomContainer.translationY = -px.toFloat() }
         binding.navEndButton.setOnClickListener { endNavigation() }
         binding.navRerouteButton.setOnClickListener { reroute() }
         search.onClearRoute = { clearRoute() }
