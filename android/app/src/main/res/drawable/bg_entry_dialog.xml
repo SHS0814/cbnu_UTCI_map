@@ -1,0 +1,5 @@
+<!-- 일정 추가·수정 창 바탕: 흰 바탕, 24dp 둥근 모서리 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/card_background" />
+    <corners android:radius="24dp" />
+</shape>

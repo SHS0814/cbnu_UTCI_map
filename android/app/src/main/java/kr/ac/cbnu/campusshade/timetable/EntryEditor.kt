@@ -2,10 +2,18 @@ package kr.ac.cbnu.campusshade.timetable
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.view.View
+import android.view.Window
+import android.view.WindowManager
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDialog
+import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
 import kr.ac.cbnu.campusshade.Building
 import kr.ac.cbnu.campusshade.BuildingAdapter
@@ -47,29 +55,51 @@ class EntryEditor(
         b.entryPlace.setText(existing?.place.orEmpty())
         b.entryNote.setText(existing?.note.orEmpty())
         b.entryImportedNote.visibility = if (existing?.source == EntrySource.IMPORTED) View.VISIBLE else View.GONE
-        // 수업/일정 구분은 없앴다: 직접 넣는 것은 모두 '일정'.
-        b.entryKindGroup.visibility = View.GONE
+        b.entryHeaderTitle.setText(if (existing == null) R.string.entry_new else R.string.entry_edit)
+        b.entryDelete.visibility = if (existing != null) View.VISIBLE else View.GONE
 
+        // 요일 동그라미: 여러 개 고를 수 있고, 마지막 하나는 끌 수 없다 (selected = 고름).
         val dayButtons = listOf(b.entryDay1, b.entryDay2, b.entryDay3, b.entryDay4, b.entryDay5, b.entryDay6, b.entryDay7)
-        b.entryDays.check(dayButtons[(existing?.dayOfWeek ?: defaultDay) - 1].id)
+        fun markDay(view: TextView, on: Boolean) {
+            view.isSelected = on
+            view.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+        }
+        dayButtons.forEach { markDay(it, false) }
+        markDay(dayButtons[(existing?.dayOfWeek ?: defaultDay) - 1], true)
+        dayButtons.forEach { day ->
+            day.setOnClickListener {
+                if (day.isSelected && dayButtons.count { it.isSelected } == 1) return@setOnClickListener
+                markDay(day, !day.isSelected)
+            }
+        }
 
-        fun showRepeat(once: Boolean) {
+        // 매주 / 하루만 칸: 고른 쪽이 흰 알약, 굵은 글씨.
+        var once = existing?.date != null
+        fun showRepeat() {
+            listOf(b.entryWeekly to !once, b.entryOnce to once).forEach { (view, on) ->
+                view.isSelected = on
+                view.setTypeface(null, if (on) Typeface.BOLD else Typeface.NORMAL)
+            }
             b.entryDays.visibility = if (once) View.GONE else View.VISIBLE
             b.entryDate.visibility = if (once) View.VISIBLE else View.GONE
         }
-        b.entryRepeatGroup.check(if (existing?.date != null) R.id.entryOnce else R.id.entryWeekly)
-        showRepeat(existing?.date != null)
-        b.entryRepeatGroup.addOnButtonCheckedListener { _, id, checked -> if (checked) showRepeat(id == R.id.entryOnce) }
+        showRepeat()
+        b.entryWeekly.setOnClickListener { once = false; showRepeat() }
+        b.entryOnce.setOnClickListener { once = true; showRepeat() }
 
-        fun showDate() { b.entryDate.text = "${date.monthValue}월 ${date.dayOfMonth}일 (${TimeText.dayName(date.dayOfWeek.value)})" }
+        fun showDate() { b.entryDateText.text = "${date.monthValue}월 ${date.dayOfMonth}일 (${TimeText.dayName(date.dayOfWeek.value)})" }
         fun showTimes() {
-            b.entryStart.text = "${activity.getString(R.string.entry_start)} ${TimeText.hm(start)}"
-            b.entryEnd.text = "${activity.getString(R.string.entry_end)} ${TimeText.hm(end)}"
+            b.entryStartTime.text = TimeText.hm(start)
+            b.entryEndTime.text = TimeText.hm(end)
+            b.entryStart.contentDescription = "${activity.getString(R.string.entry_start)} ${TimeText.hm(start)}"
+            b.entryEnd.contentDescription = "${activity.getString(R.string.entry_end)} ${TimeText.hm(end)}"
         }
         fun showBuilding() {
             val building = RoomMatcher.find(buildingCode, buildings())
-            b.entryBuilding.text = building?.label ?: buildingCode
-                ?: activity.getString(if (lat != null && lon != null) R.string.entry_map_point else R.string.entry_pick_building)
+            val chosen = building?.label ?: buildingCode
+                ?: if (lat != null && lon != null) activity.getString(R.string.entry_map_point) else null
+            b.entryBuilding.text = chosen ?: activity.getString(R.string.entry_pick_building)
+            b.entryBuilding.setTextColor(ContextCompat.getColor(activity, if (chosen != null) R.color.text_primary else R.color.text_hint))
         }
         showDate(); showTimes(); showBuilding()
 
@@ -113,50 +143,53 @@ class EntryEditor(
             }.show()
         }
 
-        val builder = AlertDialog.Builder(activity)
-            .setTitle(if (existing == null) R.string.entry_new else R.string.entry_edit)
-            .setView(b.root)
-            .setPositiveButton(R.string.entry_save, null)
-            .setNegativeButton(R.string.entry_cancel, null)
-        if (existing != null) {
-            builder.setNeutralButton(R.string.entry_delete) { _, _ -> confirmDelete(existing) }
+        // 가운데 뜨는 둥근 창 (바닥 시트 아님): 화면 폭의 대부분, 길면 가운데만 스크롤.
+        val dialog = AppCompatDialog(activity)
+        dialog.supportRequestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(b.root)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            val metrics = activity.resources.displayMetrics
+            val margin = (16 * metrics.density).toInt()
+            setLayout((metrics.widthPixels - 2 * margin).coerceAtMost((480 * metrics.density).toInt()), WindowManager.LayoutParams.WRAP_CONTENT)
         }
-        val dialog = builder.create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val title = b.entryTitle.text.toString().trim()
-                if (title.isEmpty()) { toast(R.string.entry_need_title); return@setOnClickListener }
-                if (end <= start) { toast(R.string.entry_need_time); return@setOnClickListener }
-                val once = b.entryRepeatGroup.checkedButtonId == R.id.entryOnce
-                val days = dayButtons.filter { it.isChecked }.map { dayButtons.indexOf(it) + 1 }
-                    .ifEmpty { listOf(defaultDay) }
-                val edited = Entry(
-                    id = existing?.id ?: TimetableStore.newId(),
-                    title = title,
-                    kind = existing?.kind ?: EntryKind.EVENT,
-                    dayOfWeek = if (once) null else days.first(),
-                    date = if (once) date else null,
-                    startMinute = start,
-                    endMinute = end,
-                    place = b.entryPlace.text.toString().trim(),
-                    buildingCode = buildingCode,
-                    source = existing?.source ?: EntrySource.MANUAL,
-                    note = b.entryNote.text.toString().trim().ifEmpty { null },
-                    buildingManual = buildingManual,
-                    lat = lat?.takeIf { lon != null },
-                    lon = lon?.takeIf { lat != null },
-                )
-                onSave(if (once) listOf(edited) else EntryDays.expand(edited, days, existing?.dayOfWeek, TimetableStore::newId))
-                dialog.dismiss()
-            }
+        b.entryClose.setOnClickListener { dialog.dismiss() }
+        if (existing != null) {
+            b.entryDelete.setOnClickListener { confirmDelete(existing) { dialog.dismiss() } }
+        }
+        b.entrySave.setOnClickListener {
+            val title = b.entryTitle.text.toString().trim()
+            if (title.isEmpty()) { toast(R.string.entry_need_title); return@setOnClickListener }
+            if (end <= start) { toast(R.string.entry_need_time); return@setOnClickListener }
+            val days = dayButtons.filter { it.isSelected }.map { dayButtons.indexOf(it) + 1 }
+                .ifEmpty { listOf(defaultDay) }
+            val edited = Entry(
+                id = existing?.id ?: TimetableStore.newId(),
+                title = title,
+                kind = existing?.kind ?: EntryKind.EVENT,
+                dayOfWeek = if (once) null else days.first(),
+                date = if (once) date else null,
+                startMinute = start,
+                endMinute = end,
+                place = b.entryPlace.text.toString().trim(),
+                buildingCode = buildingCode,
+                source = existing?.source ?: EntrySource.MANUAL,
+                note = b.entryNote.text.toString().trim().ifEmpty { null },
+                buildingManual = buildingManual,
+                lat = lat?.takeIf { lon != null },
+                lon = lon?.takeIf { lat != null },
+            )
+            onSave(if (once) listOf(edited) else EntryDays.expand(edited, days, existing?.dayOfWeek, TimetableStore::newId))
+            dialog.dismiss()
         }
         dialog.show()
     }
 
-    private fun confirmDelete(entry: Entry) {
+    private fun confirmDelete(entry: Entry, onDeleted: () -> Unit) {
         AlertDialog.Builder(activity)
             .setMessage(activity.getString(R.string.entry_delete_confirm, entry.title))
-            .setPositiveButton(R.string.entry_delete) { _, _ -> onDelete(entry.id) }
+            .setPositiveButton(R.string.entry_delete) { _, _ -> onDelete(entry.id); onDeleted() }
             .setNegativeButton(R.string.entry_cancel, null)
             .show()
     }

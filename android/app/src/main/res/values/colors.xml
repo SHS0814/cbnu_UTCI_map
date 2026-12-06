@@ -13,4 +13,12 @@
     <!-- 지도 위 출발·도착 점과 같은 색 (MapStyle.routeStartColor·routeEndColor) -->
     <color name="route_start">#16A34A</color>
     <color name="route_end">#DC2626</color>
+
+    <!-- 일정 추가·수정 창 (EntryEditor) -->
+    <color name="entry_field">#F2F3F5</color>
+    <color name="entry_navy">#2F3A67</color>
+    <color name="entry_ink">#1F2230</color>
+    <color name="entry_sun">#F5A524</color>
+    <color name="entry_arc">#C9CDD3</color>
+    <color name="entry_dash">#C9CDD3</color>
 </resources>

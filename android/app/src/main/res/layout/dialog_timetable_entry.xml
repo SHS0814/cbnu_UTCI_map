@@ -1,197 +1,407 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 시간표 항목 추가·수정 (EntryEditor): 이름, 수업/일정, 매주(요일)/하루만(날짜), 시각, 장소, 건물, 메모 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 일정 추가·수정 창 (EntryEditor): 가운데 뜨는 흰 둥근 창.
+     머리(SCHEDULE / 새 일정 · X), 이름, 매주/하루만, 요일(매주) 또는 날짜(하루만), 시작–끝,
+     장소 + 지도 핀, 건물, 메모, 아래에 (삭제) 저장 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_entry_dialog"
+    android:orientation="vertical"
+    android:paddingTop="22dp"
+    android:paddingBottom="20dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="8dp">
-
-        <EditText
-            android:id="@+id/entryTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/entry_title_hint"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:minHeight="48dp" />
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/entryKindGroup"
-            style="@style/CampusShade.ToggleGroup">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryKindClass"
-                style="@style/CampusShade.ToggleButton"
-                android:text="@string/entry_kind_class" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryKindEvent"
-                style="@style/CampusShade.ToggleButton"
-                android:text="@string/entry_kind_event" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/entryRepeatGroup"
-            style="@style/CampusShade.ToggleGroup">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryWeekly"
-                style="@style/CampusShade.ToggleButton"
-                android:text="@string/entry_weekly" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryOnce"
-                style="@style/CampusShade.ToggleButton"
-                android:text="@string/entry_once" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        <!-- 매주 반복하는 요일: 월~일 일곱 칸이 한 줄에 같은 폭으로 (여러 개 고를 수 있음) -->
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/entryDays"
-            style="@style/CampusShade.ToggleGroup"
-            android:layout_marginTop="4dp"
-            app:selectionRequired="true"
-            app:singleSelection="false">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryDay1"
-                style="@style/CampusShade.DayButton"
-                android:tag="1"
-                android:text="월" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryDay2"
-                style="@style/CampusShade.DayButton"
-                android:tag="2"
-                android:text="화" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryDay3"
-                style="@style/CampusShade.DayButton"
-                android:tag="3"
-                android:text="수" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryDay4"
-                style="@style/CampusShade.DayButton"
-                android:tag="4"
-                android:text="목" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryDay5"
-                style="@style/CampusShade.DayButton"
-                android:tag="5"
-                android:text="금" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryDay6"
-                style="@style/CampusShade.DayButton"
-                android:tag="6"
-                android:text="토" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryDay7"
-                style="@style/CampusShade.DayButton"
-                android:tag="7"
-                android:text="일" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/entryDate"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/entry_pick_date" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="16dp">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryStart"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingHorizontal="8dp"
-                android:text="–"
-                android:textColor="@color/text_secondary" />
+                android:letterSpacing="0.12"
+                android:text="@string/entry_schedule_label"
+                android:textColor="@color/text_hint"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryEnd"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="0dp"
+            <TextView
+                android:id="@+id/entryHeaderTitle"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1" />
+                android:layout_marginTop="2dp"
+                android:text="@string/entry_new"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <EditText
-            android:id="@+id/entryPlace"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/entry_place_hint"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:minHeight="48dp" />
+        <ImageButton
+            android:id="@+id/entryClose"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_round_close"
+            android:contentDescription="@string/entry_cancel"
+            android:padding="9dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
 
-        <TextView
-            style="@style/CampusShade.SheetLabel"
-            android:layout_marginTop="8dp"
-            android:text="@string/entry_building" />
+    <!-- 내용이 길면 이 부분만 스크롤되고, 머리와 저장 버튼은 늘 보인다. -->
+    <ScrollView
+        android:id="@+id/entryScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fadeScrollbars="true"
+        android:overScrollMode="ifContentScrolls">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="14dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryBuilding"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            <EditText
+                android:id="@+id/entryTitle"
+                style="@style/CampusShade.EntryField"
+                android:hint="@string/entry_title_hint"
+                android:inputType="text" />
+
+            <!-- 매주 / 하루만: 회색 트랙 위 흰 알약 -->
+            <LinearLayout
+                android:id="@+id/entryRepeatGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_entry_field"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/entryWeekly"
+                    style="@style/CampusShade.EntrySegment"
+                    android:text="@string/entry_weekly" />
+
+                <TextView
+                    android:id="@+id/entryOnce"
+                    style="@style/CampusShade.EntrySegment"
+                    android:text="@string/entry_once" />
+            </LinearLayout>
+
+            <!-- 매주 반복하는 요일: 월~일 동그라미 일곱 개 (여러 개, 하나는 꼭) -->
+            <LinearLayout
+                android:id="@+id/entryDays"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="2dp">
+
+            <TextView
+                android:id="@+id/entryDay1"
+                style="@style/CampusShade.EntryDay"
+                android:tag="1"
+                android:text="월" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <TextView
+                android:id="@+id/entryDay2"
+                style="@style/CampusShade.EntryDay"
+                android:tag="2"
+                android:text="화" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <TextView
+                android:id="@+id/entryDay3"
+                style="@style/CampusShade.EntryDay"
+                android:tag="3"
+                android:text="수" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <TextView
+                android:id="@+id/entryDay4"
+                style="@style/CampusShade.EntryDay"
+                android:tag="4"
+                android:text="목" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <TextView
+                android:id="@+id/entryDay5"
+                style="@style/CampusShade.EntryDay"
+                android:tag="5"
+                android:text="금" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <TextView
+                android:id="@+id/entryDay6"
+                style="@style/CampusShade.EntryDay"
+                android:tag="6"
+                android:text="토" />
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <TextView
+                android:id="@+id/entryDay7"
+                style="@style/CampusShade.EntryDay"
+                android:tag="7"
+                android:text="일" />
+            </LinearLayout>
+
+            <!-- 하루만: 날짜 카드 -->
+            <LinearLayout
+                android:id="@+id/entryDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_entry_field"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp">
+
+                <TextView
+                    style="@style/CampusShade.EntryCardLabel"
+                    android:text="@string/entry_date" />
+
+                <TextView
+                    android:id="@+id/entryDateText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/entry_pick_date"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 시작 – 끝 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/entryStart"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="start|center_vertical"
-                android:text="@string/entry_pick_building" />
+                android:background="@drawable/bg_entry_field"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="10dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/entryBuildingMap"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/CampusShade.EntryCardLabel"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/entry_start" />
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="18dp"
+                        android:layout_marginTop="4dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_entry_sun_arc" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/entryStartTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-6dp"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="8dp"
+                    android:text="–"
+                    android:textColor="@color/text_hint"
+                    android:textSize="16sp" />
+
+            <LinearLayout
+                android:id="@+id/entryEnd"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/entry_pick_on_map" />
-        </LinearLayout>
+                android:layout_weight="1"
+                android:background="@drawable/bg_entry_field"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="10dp">
 
-        <EditText
-            android:id="@+id/entryNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/entry_note_hint"
-            android:importantForAutofill="no"
-            android:inputType="textMultiLine"
-            android:minHeight="48dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/CampusShade.EntryCardLabel"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/entry_end" />
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="18dp"
+                        android:layout_marginTop="4dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_entry_sun_arc" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/entryEndTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="-6dp"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            </LinearLayout>
+
+            <!-- 장소 + 지도에서 고르기 핀 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/entryPlace"
+                    style="@style/CampusShade.EntryField"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:hint="@string/entry_place_hint"
+                    android:inputType="text" />
+
+                <ImageButton
+                    android:id="@+id/entryBuildingMap"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_entry_field"
+                    android:contentDescription="@string/entry_pick_on_map"
+                    android:src="@drawable/ic_entry_pin" />
+            </LinearLayout>
+
+            <!-- 건물: 점선 알약 (누르면 건물 검색) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="4dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/entry_building"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/entryBuilding"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:background="@drawable/bg_entry_building"
+                    android:clickable="true"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:maxLines="1"
+                    android:minHeight="32dp"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/entry_pick_building"
+                    android:textColor="@color/text_hint"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/entryNote"
+                style="@style/CampusShade.EntryField"
+                android:layout_marginTop="12dp"
+                android:gravity="top|start"
+                android:hint="@string/entry_note_hint"
+                android:inputType="textMultiLine" />
+
+            <TextView
+                android:id="@+id/entryImportedNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/entry_imported_note"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 아래: (수정일 때) 삭제 · 저장 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp">
 
         <TextView
-            android:id="@+id/entryImportedNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/entry_imported_note"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
+            android:id="@+id/entryDelete"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_marginEnd="8dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="16dp"
+            android:text="@string/entry_delete"
+            android:textColor="@color/route_end"
+            android:textSize="15sp"
+            android:textStyle="bold"
             android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/entrySave"
+            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:letterSpacing="0"
+            android:text="@string/entry_save"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/entry_ink"
+            app:cornerRadius="14dp" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

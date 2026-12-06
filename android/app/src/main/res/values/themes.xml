@@ -57,13 +57,51 @@
         <item name="android:layout_weight">1</item>
     </style>
 
-    <!-- 일정 추가 창의 요일 칸: 일곱 개가 한 줄에 들어가도록 여백 없이 -->
-    <style name="CampusShade.DayButton" parent="CampusShade.ToggleButton">
-        <item name="android:minWidth">0dp</item>
-        <item name="android:paddingStart">0dp</item>
-        <item name="android:paddingEnd">0dp</item>
-        <item name="android:insetLeft">0dp</item>
-        <item name="android:insetRight">0dp</item>
+    <!-- 일정 추가·수정 창: 회색으로 채운 둥근 입력 칸 -->
+    <style name="CampusShade.EntryField" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:background">@drawable/bg_entry_field</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">14dp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColorHint">@color/text_hint</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:importantForAutofill">no</item>
+    </style>
+
+    <!-- 일정 창 요일 동그라미 -->
+    <style name="CampusShade.EntryDay" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">@drawable/bg_entry_day</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/entry_day_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- 일정 창 매주/하루만 칸 -->
+    <style name="CampusShade.EntrySegment" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_entry_segment</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/entry_segment_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- 일정 창 시작·끝·날짜 카드의 작은 회색 이름 -->
+    <style name="CampusShade.EntryCardLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textSize">12sp</item>
     </style>
 
     <!-- 경로 시트 제목의 출발지·도착지 이름: 누르면 지도에서 그 끝을 고른다. -->

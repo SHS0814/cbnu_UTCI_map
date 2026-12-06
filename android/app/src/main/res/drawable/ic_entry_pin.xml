@@ -1,0 +1,18 @@
+<!-- 일정 창 장소 옆 '지도에서 고르기' 핀 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@color/entry_navy"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M12,21.5c0,0 -6.5,-6.1 -6.5,-11.2a6.5,6.5 0,0 1,13 0c0,5.1 -6.5,11.2 -6.5,11.2z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@color/entry_navy"
+        android:strokeWidth="1.8"
+        android:pathData="M9.6,10.2a2.4,2.4 0,1 1,4.8 0a2.4,2.4 0,1 1,-4.8 0z" />
+</vector>
