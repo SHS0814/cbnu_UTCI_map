@@ -1,7 +1,7 @@
 package kr.ac.cbnu.campusshade
 
 /** The bottom tabs. Pure Kotlin so it can be unit tested. */
-enum class MainTab { MAP, TIMETABLE, SENSORS }
+enum class MainTab { MAP, TIMETABLE, SENSORS, FRIENDS }
 
 object MainTabs {
     /** Back on another tab goes to the map; on the map it is not the tabs' to handle. */

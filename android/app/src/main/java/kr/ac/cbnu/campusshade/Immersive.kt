@@ -1,13 +1,18 @@
 package kr.ac.cbnu.campusshade
 
-/** What a single tap on the map landed on. ROUTE is a route line (selects that route). */
-enum class TapTarget { SENSOR, ROUTE, BUILDING, EMPTY }
+/**
+ * What a single tap on the map landed on. ROUTE is a route line (selects that
+ * route); FRIEND a friend's dot (only drawn after opting in to friend sharing).
+ */
+enum class TapTarget { FRIEND, SENSOR, ROUTE, BUILDING, EMPTY }
 
 /** What a single tap on the map does. */
 enum class MapTapAction {
     CLOSE_SEARCH_RESULTS,
     CLOSE_SELECTION,
     OPEN_SENSOR,
+    /** A friend's dot: their sheet (nickname, when, 여기까지 길찾기). */
+    OPEN_FRIEND,
     SELECT_ROUTE,
     SELECT_BUILDING,
     /** The selection card lives in the hidden UI, so selecting brings the UI back. */
@@ -37,6 +42,8 @@ object Immersive {
      * anything (null: nothing to do), so immersive mode never toggles.
      * While [picking] an end from the route sheet's title, any tap sets it
      * (a sensor dot or a route line too), before anything else closes.
+     * A friend's dot acts like a sensor dot, except while navigating (the
+     * friend sheet offers a new route).
      */
     fun onMapTap(
         uiHidden: Boolean,
@@ -56,6 +63,7 @@ object Immersive {
         if (picking) return MapTapAction.PICK_ROUTE_END
         if (uiHidden) {
             return when (target) {
+                TapTarget.FRIEND -> MapTapAction.OPEN_FRIEND
                 TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
                 TapTarget.ROUTE -> MapTapAction.SELECT_ROUTE
                 TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING_AND_SHOW_UI
@@ -64,6 +72,7 @@ object Immersive {
         }
         if (searchResultsOpen) return MapTapAction.CLOSE_SEARCH_RESULTS
         return when (target) {
+            TapTarget.FRIEND -> MapTapAction.OPEN_FRIEND
             TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
             TapTarget.ROUTE -> MapTapAction.SELECT_ROUTE
             TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING

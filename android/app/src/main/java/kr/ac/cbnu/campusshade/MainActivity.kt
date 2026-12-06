@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import kr.ac.cbnu.campusshade.ble.BleCollectToggle
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
+import kr.ac.cbnu.campusshade.friends.FriendsFeature
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
 import kr.ac.cbnu.campusshade.timetable.CampusBuildings
@@ -87,6 +88,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabs: MainTabsUi
     private lateinit var timetable: TimetableScreen
     private lateinit var sensorScreen: SensorScreen
+    // 친구 위치 공유(선택 기능): 친구 탭에서 ID를 만들기 전에는 아무것도 하지 않는다 (FriendsFeature).
+    private lateinit var friends: FriendsFeature
+    // 위치 권한 요청이 친구 위치 공유에서 온 것인지
+    private var shareAfterPermission = false
     // 폰으로 센서 수집(BLE): 권한 요청을 등록하므로 Activity 프로퍼티로 만든다. 스캔은 앱이 화면에 있을 때만 (BleCollector).
     private val bleToggle = BleCollectToggle(this) { on -> sensorScreen.onCollectResult(on) }
     private val handler = Handler(Looper.getMainLooper())
@@ -136,6 +141,7 @@ class MainActivity : AppCompatActivity() {
                 myLocation = it
                 updateFeltHere()
                 if (navigating) onNavLocation(it)
+                friends.onLocation()
             }
         }
         override fun onFailure(exception: Exception) = Unit
@@ -160,7 +166,11 @@ class MainActivity : AppCompatActivity() {
 
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-            if (granted.values.any { it }) {
+            if (shareAfterPermission) {
+                shareAfterPermission = false
+                if (granted.values.any { it }) activateLocation()
+                friends.onPermissionResult(granted.values.any { it })
+            } else if (granted.values.any { it }) {
                 if (navAfterPermission) startNavigation() else { feltHere.requestFlash(); showMyLocation() }
             } else {
                 Toast.makeText(this, R.string.location_denied, Toast.LENGTH_LONG).show()
@@ -217,12 +227,14 @@ class MainActivity : AppCompatActivity() {
         nextClass = NextClassCard(this, binding, { myLocation }, { tabs.select(MainTab.TIMETABLE) }) { place -> routeToClass(place) }
         timetable = TimetableScreen(this, binding.timetableScreen) { nextClass.reload() }
         sensorScreen = SensorScreen(this, binding.sensorScreen, settings, bleToggle) { site -> showSensorOnMap(site) }
+        friends = FriendsFeature(this, friendsHost)
         tabs.onTabChanged = { tab ->
             when (tab) {
                 MainTab.TIMETABLE -> timetable.onShown()
                 MainTab.SENSORS -> { sensorScreen.onShown(); refreshLiveSensors() }
-                MainTab.MAP -> Unit
+                MainTab.MAP, MainTab.FRIENDS -> Unit
             }
+            friends.onTabChanged(tab)
             if (tab != MainTab.MAP) setPickRole(null)
         }
         // 몰입 모드보다 나중에 등록해 뒤로 가기를 먼저 받는다: 안내 중이면 안내를 끝낸다.
@@ -478,10 +490,13 @@ class MainActivity : AppCompatActivity() {
     private fun onMapTapped(point: LatLng): Boolean {
         val map = map ?: return false
         val screen = map.projection.toScreenLocation(point)
-        val sensor = sensorAt(screen)
-        val routeKind = if (sensor == null) routeAt(screen) else null
-        val building = if (sensor == null && routeKind == null) buildingAt(screen) else null
+        // 친구 점은 친구가 위치를 공유할 때만 있다 (없으면 늘 null).
+        val friend = friends.friendAt(screen, SENSOR_TAP_DP * resources.displayMetrics.density)
+        val sensor = if (friend == null) sensorAt(screen) else null
+        val routeKind = if (friend == null && sensor == null) routeAt(screen) else null
+        val building = if (friend == null && sensor == null && routeKind == null) buildingAt(screen) else null
         val target = when {
+            friend != null -> TapTarget.FRIEND
             sensor != null -> TapTarget.SENSOR
             routeKind != null -> TapTarget.ROUTE
             building != null -> TapTarget.BUILDING
@@ -494,6 +509,7 @@ class MainActivity : AppCompatActivity() {
             MapTapAction.CLOSE_SEARCH_RESULTS -> search.hideResults()
             MapTapAction.CLOSE_SELECTION -> search.hideSelection()
             MapTapAction.OPEN_SENSOR -> sensorSheet.show(sensor ?: return true)
+            MapTapAction.OPEN_FRIEND -> friends.showSheet(friend ?: return true)
             MapTapAction.SELECT_ROUTE -> selectRoute(routeKind ?: return true)
             MapTapAction.SELECT_BUILDING -> search.select(building ?: return true, moveCamera = false)
             MapTapAction.SELECT_BUILDING_AND_SHOW_UI -> {
@@ -570,6 +586,34 @@ class MainActivity : AppCompatActivity() {
         routeEnd = place
         search.hideSelection()
         onRouteEndsChanged()
+    }
+
+    // ---- 친구 (선택 기능) ----
+
+    private val friendsHost = object : FriendsFeature.Host {
+        override val tab: MainTab get() = tabs.tab
+        override fun hasLocationPermission() = this@MainActivity.hasLocationPermission()
+        override fun requestLocationPermission() {
+            shareAfterPermission = true
+            locationPermissionRequest.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+        override fun startLocation() { activateLocation() }
+        override fun lastLocation(): Location? = myLocation
+        override fun map(): MapLibreMap? = map
+        override fun layers(): MapLayers? = layers
+        override fun showScreen(root: View) { tabs.friendsScreen = root }
+        override fun showOnMap(lat: Double, lon: Double) {
+            tabs.select(MainTab.MAP)
+            immersive.show()
+            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), SELECTED_ZOOM), 700)
+        }
+        // 다음 수업 카드와 같은 길: 내 위치에서 친구가 있는 곳까지 (위치를 모르면 출발지를 고르게 한다).
+        override fun routeTo(name: String, lat: Double, lon: Double) {
+            tabs.select(MainTab.MAP)
+            routeToClass(Place(name, LatLng(lat, lon)))
+        }
     }
 
     private fun pickRoutePoint(point: LatLng) {
@@ -1248,11 +1292,13 @@ class MainActivity : AppCompatActivity() {
         refreshLiveSensors()
         handler.removeCallbacks(liveSensorPoll)
         handler.postDelayed(liveSensorPoll, LIVE_SENSOR_REFRESH_MS)
+        friends.onStart()
     }
     override fun onResume() { super.onResume(); binding.mapView.onResume() }
     override fun onPause() { binding.mapView.onPause(); super.onPause() }
     override fun onStop() {
         inForeground = false
+        friends.onStop()
         handler.removeCallbacks(liveSensorPoll)
         liveSensorClient.cancel()
         stopLocationUpdates()
@@ -1274,6 +1320,7 @@ class MainActivity : AppCompatActivity() {
         feltHere.dispose()
         sensorScreen.dispose()
         timetable.dispose()
+        friends.dispose()
         handler.removeCallbacksAndMessages(null)
         binding.mapView.onDestroy()
         super.onDestroy()

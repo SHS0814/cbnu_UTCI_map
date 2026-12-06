@@ -12,7 +12,7 @@ import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 
 /**
- * The bottom tabs 지도 | 시간표 | 센서 in the one activity: the map stays alive
+ * The bottom tabs 지도 | 시간표 | 센서 | 친구 in the one activity: the map stays alive
  * underneath and the other tabs cover it. Also keeps the map's floating
  * controls, the route sheet and the other tabs' content clear of the tab bar
  * and the system bars. Back on another tab returns to the map.
@@ -25,6 +25,14 @@ class MainTabsUi(activity: AppCompatActivity, private val binding: ActivityMainB
 
     private var bars = Insets.NONE
 
+    /** The 친구 tab's screen, inflated only on its first visit (FriendsFeature). */
+    var friendsScreen: View? = null
+        set(value) {
+            field = value
+            value?.visibility = if (tab == MainTab.FRIENDS) View.VISIBLE else View.GONE
+            applyClearance()
+        }
+
     private val backToMap = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() { MainTabs.backGoesTo(tab)?.let { select(it) } }
     }
@@ -35,6 +43,7 @@ class MainTabsUi(activity: AppCompatActivity, private val binding: ActivityMainB
             show(when (item.itemId) {
                 R.id.tabTimetable -> MainTab.TIMETABLE
                 R.id.tabSensors -> MainTab.SENSORS
+                R.id.tabFriends -> MainTab.FRIENDS
                 else -> MainTab.MAP
             })
             true
@@ -62,6 +71,7 @@ class MainTabsUi(activity: AppCompatActivity, private val binding: ActivityMainB
             MainTab.MAP -> R.id.tabMap
             MainTab.TIMETABLE -> R.id.tabTimetable
             MainTab.SENSORS -> R.id.tabSensors
+            MainTab.FRIENDS -> R.id.tabFriends
         }
         if (binding.bottomTabs.selectedItemId != id) binding.bottomTabs.selectedItemId = id else show(target)
     }
@@ -71,6 +81,7 @@ class MainTabsUi(activity: AppCompatActivity, private val binding: ActivityMainB
         tab = target
         binding.timetableScreen.root.visibility = if (target == MainTab.TIMETABLE) View.VISIBLE else View.GONE
         binding.sensorScreen.root.visibility = if (target == MainTab.SENSORS) View.VISIBLE else View.GONE
+        friendsScreen?.visibility = if (target == MainTab.FRIENDS) View.VISIBLE else View.GONE
         backToMap.isEnabled = MainTabs.backGoesTo(target) != null
         if (changed) onTabChanged(target)
     }
@@ -87,7 +98,7 @@ class MainTabsUi(activity: AppCompatActivity, private val binding: ActivityMainB
             binding.routeSheetHost.layoutParams = hostParams
         }
         // 다른 탭의 내용은 상태바 아래부터 아래 탭 위까지
-        listOf(binding.timetableScreen.root, binding.sensorScreen.root).forEach {
+        listOfNotNull(binding.timetableScreen.root, binding.sensorScreen.root, friendsScreen).forEach {
             it.setPadding(bars.left, bars.top, bars.right, maxOf(tabsHeight, bars.bottom))
         }
     }

@@ -3,6 +3,7 @@ package kr.ac.cbnu.campusshade
 import kr.ac.cbnu.campusshade.MapTapAction.CLOSE_SEARCH_RESULTS
 import kr.ac.cbnu.campusshade.MapTapAction.CLOSE_SELECTION
 import kr.ac.cbnu.campusshade.MapTapAction.HIDE_UI
+import kr.ac.cbnu.campusshade.MapTapAction.OPEN_FRIEND
 import kr.ac.cbnu.campusshade.MapTapAction.OPEN_SENSOR
 import kr.ac.cbnu.campusshade.MapTapAction.PICK_ROUTE_END
 import kr.ac.cbnu.campusshade.MapTapAction.SELECT_BUILDING
@@ -56,6 +57,16 @@ class ImmersiveTest {
         assertEquals(SELECT_ROUTE, tap(target = TapTarget.ROUTE))
         assertEquals(SELECT_ROUTE, tap(hidden = true, target = TapTarget.ROUTE))
         assertEquals(SELECT_ROUTE, tap(selection = true, target = TapTarget.ROUTE))
+    }
+
+    @Test fun aFriendDotOpensItsSheetLikeASensor() {
+        assertEquals(OPEN_FRIEND, tap(target = TapTarget.FRIEND))
+        assertEquals(OPEN_FRIEND, tap(hidden = true, target = TapTarget.FRIEND))
+        assertEquals(OPEN_FRIEND, tap(selection = true, target = TapTarget.FRIEND))
+        assertEquals(CLOSE_SEARCH_RESULTS, tap(results = true, target = TapTarget.FRIEND))
+        // Not while navigating: the sheet would offer a new route.
+        assertNull(Immersive.onMapTap(false, false, false, TapTarget.FRIEND, navigating = true))
+        assertEquals(PICK_ROUTE_END, Immersive.onMapTap(false, false, false, TapTarget.FRIEND, picking = true))
     }
 
     @Test fun navigatingNeverToggles() {
