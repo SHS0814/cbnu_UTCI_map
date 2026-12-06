@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 친구 탭 (FriendsFeature, 선택 기능): 시작 전에는 설명과 "시작하기"만,
-     시작한 뒤에는 내 정보·코드, 친구 추가와 요청(키보드에 가리지 않게 위쪽), 내 위치 공유, 친구 목록, ID 삭제.
-     목록 줄은 코드에서 채운다. 상태바·아래 탭만큼의 여백은 MainTabsUi가 준다. -->
+<!-- 친구 탭 (FriendsFeature, 선택 기능): 시작 전에는 지도 카드와 개인정보 약속 다섯 줄, "닉네임 정하고 시작하기"만,
+     시작한 뒤에는 내 정보·코드, 친구 추가와 요청(키보드에 가리지 않게 위쪽), 내 위치 공유, 친구 목록, ID 삭제를
+     연회색 둥근 카드로 묶는다 (센서 탭과 같은 모양). 목록 줄은 코드에서 채운다.
+     상태바·아래 탭만큼의 여백은 MainTabsUi가 준다. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/card_background">
@@ -11,40 +13,177 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="16dp">
+        android:paddingBottom="20dp">
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:accessibilityHeading="true"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="20dp"
-            android:text="@string/friends_title"
-            android:textColor="@color/text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            style="@style/CampusShade.ScreenTitle"
+            android:text="@string/friends_title" />
 
-        <!-- 시작 전 -->
+        <!-- 시작 전: 지도 카드, 개인정보 다섯 줄, "닉네임 정하고 시작하기" -->
         <LinearLayout
             android:id="@+id/friendsIntro"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp">
+            android:orientation="vertical">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="156dp"
+                android:layout_marginHorizontal="16dp"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/friends_hero_map" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:background="@drawable/bg_friends_hero_scrim" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:shadowColor="#40000000"
+                        android:shadowRadius="4"
+                        android:text="@string/friends_hero_title"
+                        android:textColor="#FFFFFF"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:shadowColor="#40000000"
+                        android:shadowRadius="4"
+                        android:text="@string/friends_hero_sub"
+                        android:textColor="#F2FFFFFF"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:lineSpacingExtra="3dp"
-                android:text="@string/friends_intro"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                style="@style/CampusShade.SectionCaps"
+                android:layout_marginTop="24dp"
+                android:text="@string/friends_privacy" />
+
+            <LinearLayout style="@style/CampusShade.InfoRow">
+
+                <ImageView style="@style/CampusShade.InfoRowCheck" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/CampusShade.CardTitle"
+                        android:text="@string/friends_privacy_1" />
+
+                    <TextView
+                        style="@style/CampusShade.CardSub"
+                        android:text="@string/friends_privacy_1_sub" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/CampusShade.InfoRow">
+
+                <ImageView style="@style/CampusShade.InfoRowCheck" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/CampusShade.CardTitle"
+                        android:text="@string/friends_privacy_2" />
+
+                    <TextView
+                        style="@style/CampusShade.CardSub"
+                        android:text="@string/friends_privacy_2_sub" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/CampusShade.InfoRow">
+
+                <ImageView style="@style/CampusShade.InfoRowCheck" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/CampusShade.CardTitle"
+                        android:text="@string/friends_privacy_3" />
+
+                    <TextView
+                        style="@style/CampusShade.CardSub"
+                        android:text="@string/friends_privacy_3_sub" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/CampusShade.InfoRow">
+
+                <ImageView style="@style/CampusShade.InfoRowCheck" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/CampusShade.CardTitle"
+                        android:text="@string/friends_privacy_4" />
+
+                    <TextView
+                        style="@style/CampusShade.CardSub"
+                        android:text="@string/friends_privacy_4_sub" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/CampusShade.InfoRow">
+
+                <ImageView style="@style/CampusShade.InfoRowCheck" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/CampusShade.CardTitle"
+                        android:text="@string/friends_privacy_5" />
+
+                    <TextView
+                        style="@style/CampusShade.CardSub"
+                        android:text="@string/friends_privacy_5_sub" />
+                </LinearLayout>
+            </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/friendsStartButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                style="@style/CampusShade.PrimaryButton"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/friends_start" />
         </LinearLayout>
 
@@ -57,241 +196,209 @@
             android:visibility="gone">
 
             <TextView
-                style="@style/CampusShade.SheetTitle"
-                android:accessibilityHeading="true"
-                android:paddingHorizontal="20dp"
+                style="@style/CampusShade.SectionCaps"
+                android:layout_marginTop="4dp"
                 android:text="@string/friends_me" />
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="20dp">
+                style="@style/CampusShade.UiCard"
+                android:paddingBottom="6dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/friendsMyName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textColor="@color/ui_ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friendsRenameButton"
+                        style="@style/CampusShade.CardTextButton"
+                        android:text="@string/friends_rename" />
+                </LinearLayout>
 
                 <TextView
-                    android:id="@+id/friendsMyName"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textColor="@color/text_primary"
-                    android:textSize="16sp" />
+                    android:layout_marginTop="4dp"
+                    android:text="@string/friends_my_code_label"
+                    android:textColor="@color/ui_sub"
+                    android:textSize="12sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/friendsRenameButton"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/friendsMyCode"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/friends_rename" />
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.15"
+                    android:textColor="@color/ui_ink"
+                    android:textIsSelectable="true"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="-12dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friendsCopyButton"
+                        style="@style/CampusShade.CardTextButton"
+                        android:text="@string/friends_copy" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friendsShareCodeButton"
+                        style="@style/CampusShade.CardTextButton"
+                        android:text="@string/friends_share_code" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friendsNewCodeButton"
+                        style="@style/CampusShade.CardTextButton"
+                        android:text="@string/friends_new_code" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:text="@string/friends_my_code_label"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <TextView
-                android:id="@+id/friendsMyCode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.15"
-                android:paddingHorizontal="20dp"
-                android:textColor="@color/text_primary"
-                android:textIsSelectable="true"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/friendsCopyButton"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/friends_copy" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/friendsShareCodeButton"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/friends_share_code" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/friendsNewCodeButton"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/friends_new_code" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="8dp"
-                android:background="@color/divider" />
-
-            <TextView
-                style="@style/CampusShade.SheetTitle"
-                android:layout_marginTop="16dp"
-                android:accessibilityHeading="true"
-                android:paddingHorizontal="20dp"
+                style="@style/CampusShade.SectionCaps"
                 android:text="@string/friends_add" />
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                style="@style/CampusShade.UiCard"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="20dp">
+                android:paddingVertical="8dp">
 
                 <EditText
                     android:id="@+id/friendsCodeInput"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:background="@null"
                     android:hint="@string/friends_code_hint"
                     android:imeOptions="actionDone"
                     android:importantForAutofill="no"
                     android:inputType="textCapCharacters|textNoSuggestions"
                     android:maxLength="9"
-                    android:singleLine="true" />
+                    android:minHeight="48dp"
+                    android:singleLine="true"
+                    android:textColor="@color/ui_ink"
+                    android:textColorHint="@color/text_hint"
+                    android:textSize="15sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/friendsAddButton"
+                    style="@style/CampusShade.PrimaryButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_marginStart="8dp"
-                    android:text="@string/friends_add_button" />
+                    android:minWidth="72dp"
+                    android:text="@string/friends_add_button"
+                    app:cornerRadius="12dp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/friendsIncomingTitle"
-                style="@style/CampusShade.SheetLabel"
-                android:paddingHorizontal="20dp"
+                style="@style/CampusShade.SectionCaps"
                 android:text="@string/friends_incoming"
                 android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/friendsIncoming"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                style="@style/CampusShade.UiCard"
+                android:paddingHorizontal="0dp"
+                android:paddingVertical="4dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/friendsOutgoingTitle"
-                style="@style/CampusShade.SheetLabel"
-                android:paddingHorizontal="20dp"
+                style="@style/CampusShade.SectionCaps"
                 android:text="@string/friends_outgoing"
                 android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/friendsOutgoing"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="12dp"
-                android:background="@color/divider" />
-
-            <TextView
-                style="@style/CampusShade.SheetTitle"
-                android:layout_marginTop="16dp"
-                android:accessibilityHeading="true"
-                android:paddingHorizontal="20dp"
-                android:text="@string/friends_location" />
-
-            <TextView
-                android:id="@+id/friendsShareStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:paddingTop="2dp"
-                android:text="@string/friends_share_off"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="20dp">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/friendsShare30"
-                    style="@style/CampusShade.ToggleButton"
-                    android:layout_marginEnd="6dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/friendsShare60"
-                    style="@style/CampusShade.ToggleButton"
-                    android:layout_marginEnd="6dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/friendsShare180"
-                    style="@style/CampusShade.ToggleButton" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/friendsShareStop"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:text="@string/friends_share_stop"
+                style="@style/CampusShade.UiCard"
+                android:paddingHorizontal="0dp"
+                android:paddingVertical="4dp"
                 android:visibility="gone" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:paddingTop="4dp"
-                android:text="@string/friends_share_note"
-                android:textColor="@color/text_hint"
-                android:textSize="12sp" />
+                style="@style/CampusShade.SectionCaps"
+                android:text="@string/friends_location" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="12dp"
-                android:background="@color/divider" />
+            <LinearLayout style="@style/CampusShade.UiCard">
+
+                <TextView
+                    android:id="@+id/friendsShareStatus"
+                    style="@style/CampusShade.CardTitle"
+                    android:text="@string/friends_share_off" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friendsShare30"
+                        style="@style/CampusShade.ToggleButton"
+                        android:layout_marginEnd="6dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friendsShare60"
+                        style="@style/CampusShade.ToggleButton"
+                        android:layout_marginEnd="6dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/friendsShare180"
+                        style="@style/CampusShade.ToggleButton" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/friendsShareStop"
+                    style="@style/CampusShade.PrimaryButton"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/friends_share_stop"
+                    android:visibility="gone" />
+
+                <TextView
+                    style="@style/CampusShade.CardSub"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/friends_share_note" />
+            </LinearLayout>
 
             <TextView
-                style="@style/CampusShade.SheetTitle"
-                android:layout_marginTop="16dp"
-                android:accessibilityHeading="true"
-                android:paddingHorizontal="20dp"
+                style="@style/CampusShade.SectionCaps"
                 android:text="@string/friends_list" />
 
-            <TextView
-                android:id="@+id/friendsListNote"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="20dp"
-                android:paddingTop="2dp"
-                android:text="@string/friends_none"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
             <LinearLayout
-                android:id="@+id/friendsList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                style="@style/CampusShade.UiCard"
+                android:paddingHorizontal="0dp"
+                android:paddingVertical="4dp">
+
+                <TextView
+                    android:id="@+id/friendsListNote"
+                    style="@style/CampusShade.CardSub"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="10dp"
+                    android:text="@string/friends_none" />
+
+                <LinearLayout
+                    android:id="@+id/friendsList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/friendsProblem"
@@ -303,20 +410,11 @@
                 android:textSize="12sp"
                 android:visibility="gone" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="12dp"
-                android:background="@color/divider" />
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/friendsDeleteButton"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                android:layout_marginTop="8dp"
+                style="@style/CampusShade.CardTextButton"
+                android:layout_marginHorizontal="8dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/friends_delete_id"
                 android:textColor="@color/route_end" />
         </LinearLayout>

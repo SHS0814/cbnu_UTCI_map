@@ -1,10 +1,12 @@
 package kr.ac.cbnu.campusshade.ui
 
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
+import android.graphics.Typeface
+import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -18,6 +20,7 @@ import kr.ac.cbnu.campusshade.ble.BlePermissions
 import kr.ac.cbnu.campusshade.ble.BleStatus
 import kr.ac.cbnu.campusshade.ble.BleStatusText
 import kr.ac.cbnu.campusshade.databinding.ScreenSensorsBinding
+import java.util.Locale
 
 /**
  * The 센서 tab: the campus sensors (/api/sensors with the sensor server's live
@@ -62,6 +65,9 @@ class SensorScreen(
         binding.bleCollectSwitch.setOnCheckedChangeListener { _, checked ->
             if (checked != toggle.isOn) if (checked) toggle.turnOn() else toggle.turnOff()
         }
+        // 켜지면 남색 테두리 카드, 카드 어디를 눌러도 스위치처럼.
+        binding.bleCollectCard.setBackgroundResource(if (on) R.drawable.bg_ui_card_on else R.drawable.bg_ui_card)
+        binding.bleCollectCard.setOnClickListener { binding.bleCollectSwitch.toggle() }
     }
 
     /** The tab was opened: refresh the "n초 전" times. */
@@ -77,50 +83,85 @@ class SensorScreen(
         else status.nearby.joinToString("\n") { BleStatusText.nearbyRow(it, now) }
     }
 
-    /** The campus sensors from /api/sensors, or null when they could not be loaded. */
+    /**
+     * The campus sensors from /api/sensors, or null when they could not be
+     * loaded: two rounded cards to a row, "SENSOR 01" with a map pin, and the
+     * value line under it (old values greyed); a tap shows the sensor on the map.
+     */
     fun showCampusSensors(sites: List<SensorSite>?) {
         val list = binding.campusSensorsList
         list.removeAllViews()
-        binding.campusSensorsNote.setText(
-            when {
-                sites == null -> R.string.sensors_campus_empty
-                else -> R.string.sensors_campus_note
-            }
-        )
+        binding.campusSensorsNote.setText(if (sites == null) R.string.sensors_campus_empty else R.string.sensors_campus_note)
         val density = activity.resources.displayMetrics.density
-        val pad = (20 * density).toInt()
-        val stale = ContextCompat.getColor(activity, R.color.text_hint)
-        sites.orEmpty().sortedBy { it.name }.forEach { site ->
-            val row = TextView(activity).apply {
-                // 지난 값(fresh=false)은 아래 줄만 흐리게.
-                val line = SensorInfo.listLine(site)
-                text = SpannableString("${site.name}\n$line").apply {
-                    if (SensorInfo.isStale(site)) setSpan(ForegroundColorSpan(stale), length - line.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                }
-                gravity = Gravity.CENTER_VERTICAL
-                minHeight = (52 * density).toInt()
-                setPadding(pad, (6 * density).toInt(), pad, (6 * density).toInt())
-                setTextColor(ContextCompat.getColor(activity, R.color.text_primary))
-                textSize = 14f
-                setBackgroundResource(android.R.drawable.list_selector_background)
-                setOnClickListener { onOpenSensor(site) }
+        fun dp(v: Int) = (v * density).toInt()
+        sites.orEmpty().sortedBy { it.name }.chunked(2).forEach { pair ->
+            val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { i, site ->
+                line.addView(sensorCard(site, ::dp), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (i == 0) marginEnd = dp(5) else marginStart = dp(5)
+                })
             }
-            list.addView(row, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            if (pair.size == 1) {
+                line.addView(Space(activity), LinearLayout.LayoutParams(0, 0, 1f).apply { marginStart = dp(5) })
+            }
+            list.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(10)
+            })
         }
     }
 
-    /**
-     * The line about the sensor server's live values: [failed] when the last
-     * fetch failed (off campus Wi-Fi), else the whole-degree note once there are
-     * live values; hidden before the first answer.
-     */
-    fun showLiveStatus(failed: Boolean, hasLive: Boolean) {
-        val note = binding.campusSensorsLiveNote
-        when {
-            failed -> note.setText(R.string.sensors_live_offline)
-            hasLive -> note.setText(R.string.sensors_live_note)
+    private fun sensorCard(site: SensorSite, dp: (Int) -> Int): View {
+        val ink = ContextCompat.getColor(activity, R.color.ui_ink)
+        val grey = ContextCompat.getColor(activity, R.color.ui_caps)
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_ui_card_tap)
+            setPadding(dp(14), dp(12), dp(10), dp(14))
+            minimumHeight = dp(70)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onOpenSensor(site) }
         }
-        note.visibility = if (failed || hasLive) android.view.View.VISIBLE else android.view.View.GONE
+        val top = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(TextView(activity).apply {
+            text = site.name.uppercase(Locale.ROOT)
+            setTextColor(grey)
+            textSize = 11f
+            letterSpacing = 0.08f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(ImageView(activity).apply {
+            setImageResource(R.drawable.ic_ui_pin)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LinearLayout.LayoutParams(dp(18), dp(18)))
+        card.addView(top)
+        // 값이 없으면 짧은 줄 + "최근 값 없음", 지난 값(fresh=false)은 흐리게.
+        val value = SensorInfo.listLine(site)
+        val none = site.live == null && site.reading == null
+        card.addView(TextView(activity).apply {
+            text = if (none) "— $value" else value
+            setTextColor(if (none || SensorInfo.isStale(site)) grey else ink)
+            textSize = if (none) 12f else 13f
+            if (!none) typeface = Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(12)
+        })
+        return card
+    }
+
+    /**
+     * The sensor server's live values: the whole-degree note once there are
+     * some. A failed fetch (off campus Wi-Fi) shows nothing here; the cards
+     * then say "최근 값 없음" or show the last values greyed.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun showLiveStatus(failed: Boolean, hasLive: Boolean) {
+        binding.campusSensorsLiveNote.visibility = if (hasLive) View.VISIBLE else View.GONE
     }
 
     fun dispose() = collector.removeListener(listener)

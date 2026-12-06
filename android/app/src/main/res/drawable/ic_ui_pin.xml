@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 센서 칸 오른쪽 위의 지도 핀 (선만): 누르면 지도에서 보여요 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:strokeColor="@color/ui_caps" android:strokeWidth="1.6" android:strokeLineJoin="round"
+        android:pathData="M12,21.5C12,21.5 5,14.6 5,9.5A7,7 0,1 1,19 9.5C19,14.6 12,21.5 12,21.5Z" />
+    <path android:strokeColor="@color/ui_caps" android:strokeWidth="1.6"
+        android:pathData="M12,9.5m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+</vector>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 누를 수 있는 연회색 카드 (센서 칸): 누르면 물결 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#1F000000">
+    <item android:drawable="@drawable/bg_ui_card" />
+</ripple>

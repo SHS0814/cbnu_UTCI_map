@@ -125,10 +125,6 @@
     <string name="weather_detail_wind_description">바람 %1$s, %2$s</string>
     <string name="weather_detail_cloud_description">운량 10분의 %1$s</string>
 
-    <!-- 센서 탭의 폰 수집 -->
-    <string name="settings_sensors">센서 수집</string>
-    <string name="settings_ble_collect">폰으로 센서 수집 (BLE)</string>
-
     <!-- 지도 구석 ⓘ 출처 -->
     <string name="attribution_open">지도·데이터 출처 보기</string>
     <string name="attribution_title">지도·데이터 출처</string>
@@ -139,13 +135,16 @@
     <string name="tab_timetable">일정</string>
     <string name="tab_sensors">센서</string>
     <string name="sensors_title">센서</string>
-    <string name="sensors_campus">캠퍼스 센서</string>
-    <string name="sensors_campus_loading">센서 목록을 불러오는 중…</string>
-    <string name="sensors_campus_note">누르면 지도에서 그 센서를 보여 줘요.</string>
-    <string name="sensors_campus_empty">센서 목록을 불러오지 못했어요.</string>
+    <string name="sensors_campus">Campus sensors</string>
+    <string name="sensors_campus_loading">불러오는 중…</string>
+    <string name="sensors_campus_note">누르면 지도에서 보여요</string>
+    <string name="sensors_campus_empty">목록을 불러오지 못했어요</string>
+    <string name="sensors_collect">Collect</string>
+    <string name="sensors_collect_title">폰으로 센서 수집</string>
+    <string name="sensors_collect_sub">블루투스(BLE)로 주변 센서 값을 받아요</string>
+    <string name="sensors_sources">Sources</string>
     <string name="sensors_live_note">실시간 기온은 센서 서버 값이라 1°C 단위(정수)예요.</string>
-    <string name="sensors_live_offline">센서 서버는 학교 와이파이에서만 연결돼요 · 실시간 값 없음</string>
-    <string name="sensors_nearby">주변에서 받은 센서</string>
+    <string name="sensors_nearby">Nearby · 주변에서 받은 센서</string>
     <string name="sensors_nearby_none">아직 받은 센서가 없어요. 수집을 켜고 센서 가까이 가 보세요.</string>
     <string name="sensors_sender">이 폰의 보낸이 ID: %1$s</string>
 </resources>

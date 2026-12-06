@@ -3,8 +3,20 @@
 <resources>
     <string name="tab_friends">친구</string>
     <string name="friends_title">친구</string>
-    <string name="friends_intro">친구와 서로 위치를 볼 수 있는 선택 기능이에요.\n\n• 시작하기 전에는 아무 정보도 보내지 않아요.\n• 시작하면 닉네임만 정해 친구 코드를 받아요. 이름·전화번호·이메일은 묻지 않아요.\n• 위치는 직접 \"내 위치 공유\"를 켠 동안, 앱이 화면에 있을 때만 서로 친구가 된 사람에게만 보내요.\n• 서버는 마지막 위치 하나만 최대 10분 보관하고 기록을 남기지 않아요.\n• 언제든 공유를 멈추거나 ID를 지울 수 있어요.</string>
-    <string name="friends_start">시작하기</string>
+    <string name="friends_hero_title">서로 위치 보기</string>
+    <string name="friends_hero_sub">원할 때만 켜는 선택 기능이에요</string>
+    <string name="friends_privacy">Privacy</string>
+    <string name="friends_privacy_1">아무것도 보내지 않아요</string>
+    <string name="friends_privacy_1_sub">시작하기 전까지는 정보를 보내지 않아요</string>
+    <string name="friends_privacy_2">닉네임만 정해요</string>
+    <string name="friends_privacy_2_sub">이름·전화번호·이메일은 묻지 않아요</string>
+    <string name="friends_privacy_3">내가 켠 동안만 공유</string>
+    <string name="friends_privacy_3_sub">앱이 화면에 있을 때, 서로 친구인 사람에게만</string>
+    <string name="friends_privacy_4">마지막 위치 하나, 10분만</string>
+    <string name="friends_privacy_4_sub">서버는 기록을 남기지 않아요</string>
+    <string name="friends_privacy_5">언제든 멈출 수 있어요</string>
+    <string name="friends_privacy_5_sub">공유를 끄거나 ID를 지울 수 있어요</string>
+    <string name="friends_start">닉네임 정하고 시작하기</string>
     <string name="friends_nickname_title">닉네임 정하기</string>
     <string name="friends_nickname_hint">친구에게 보일 이름 (1~20자)</string>
     <string name="friends_nickname_invalid">닉네임은 1~20자로 정해 주세요.</string>

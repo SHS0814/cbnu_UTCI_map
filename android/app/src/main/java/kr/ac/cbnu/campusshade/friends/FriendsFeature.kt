@@ -399,16 +399,27 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = (52 * density).toInt()
-            setPadding((20 * density).toInt(), (4 * density).toInt(), (12 * density).toInt(), (4 * density).toInt())
+            setPadding((16 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
             if (onTap != null) {
                 setBackgroundResource(android.R.drawable.list_selector_background)
                 setOnClickListener { onTap() }
             }
         }
         val text = TextView(activity).apply {
-            this.text = if (subtitle == null) title else "$title\n$subtitle"
-            textSize = 14f
-            setTextColor(ContextCompat.getColor(activity, R.color.text_primary))
+            // 굵은 이름과 회색 아래 줄 (친구·센서 탭 카드와 같은 모양)
+            this.text = android.text.SpannableStringBuilder(title).apply {
+                setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (subtitle != null) {
+                    append("\n")
+                    val start = length
+                    append(subtitle)
+                    setSpan(android.text.style.ForegroundColorSpan(ContextCompat.getColor(activity, R.color.ui_sub)), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(android.text.style.RelativeSizeSpan(0.86f), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+            textSize = 15f
+            setLineSpacing(2 * density, 1f)
+            setTextColor(ContextCompat.getColor(activity, R.color.ui_ink))
         }
         line.addView(text, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         container.addView(line, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -418,7 +429,9 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
     private fun LinearLayout.addTextButton(label: Int, color: Int? = null, onClick: () -> Unit) {
         val button = MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
             setText(label)
-            color?.let { setTextColor(ContextCompat.getColor(activity, it)) }
+            isAllCaps = false
+            letterSpacing = 0f
+            setTextColor(ContextCompat.getColor(activity, color ?: R.color.ui_navy))
             setOnClickListener { onClick() }
         }
         addView(button, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -427,6 +440,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
     private fun fillRequests(container: LinearLayout, title: TextView, rows: List<FriendRequest>, incoming: Boolean) {
         container.removeAllViews()
         title.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+        container.visibility = title.visibility
         rows.forEach { request ->
             val line = row(container, request.nickname, if (incoming) null else activity.getString(R.string.friends_waiting), null)
             if (incoming) {
