@@ -124,6 +124,12 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
             updatePeekHeight()
             reportCover()
         }
+        // 시트는 레이아웃 없이 offsetTopAndBottom으로도 움직인다(처음 자리 잡을 때 등).
+        // 그릴 때마다 실제 위치를 다시 알려야 아래 컨트롤이 엉뚱한 높이에 멈추지 않는다.
+        sheet.root.viewTreeObserver.addOnPreDrawListener {
+            reportCover()
+            true
+        }
     }
 
     /** Moves the sheet to [to]; [then] gets the height of the sheet over the map once it rests there. */
@@ -141,7 +147,7 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
     }
 
     private fun reportCover() {
-        val cover = if (behavior.state == BottomSheetBehavior.STATE_HIDDEN) 0 else visibleHeight()
+        val cover = if (behavior.state == BottomSheetBehavior.STATE_HIDDEN || !sheet.root.isLaidOut) 0 else visibleHeight()
         if (cover != lastCover) {
             lastCover = cover
             onCover(cover)
