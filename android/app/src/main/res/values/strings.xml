@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CBNU UTCI Map</string>
+    <string name="app_name">충대로</string>
 
     <!-- 시각 선택 -->
     <string name="clock_time">%1$02d:%2$02d</string>
