@@ -48,7 +48,8 @@ class EntryEditor(
         b.entryPlace.setText(existing?.place.orEmpty())
         b.entryNote.setText(existing?.note.orEmpty())
         b.entryImportedNote.visibility = if (existing?.source == EntrySource.IMPORTED) View.VISIBLE else View.GONE
-        b.entryKindGroup.check(if (existing?.kind == EntryKind.EVENT) R.id.entryKindEvent else R.id.entryKindClass)
+        // 수업/일정 구분은 없앴다: 직접 넣는 것은 모두 '일정'.
+        b.entryKindGroup.visibility = View.GONE
 
         (1..7).forEach { day ->
             val chip = activity.layoutInflater.inflate(R.layout.item_zone_chip, b.entryDays, false) as Chip
@@ -57,6 +58,22 @@ class EntryEditor(
             chip.tag = day
             b.entryDays.addView(chip)
             if (day == (existing?.dayOfWeek ?: defaultDay)) b.entryDays.check(chip.id)
+        }
+        // 월~일 일곱 개가 한 줄에 같은 폭으로 들어가게
+        b.entryDays.post {
+            val gap = b.entryDays.chipSpacingHorizontal
+            val each = (b.entryDays.width - b.entryDays.paddingLeft - b.entryDays.paddingRight - gap * 6) / 7
+            if (each <= 0) return@post
+            for (i in 0 until b.entryDays.childCount) {
+                val chip = b.entryDays.getChildAt(i) as Chip
+                chip.layoutParams = chip.layoutParams.apply { width = each }
+                chip.minWidth = 0
+                chip.chipMinHeight = 36 * activity.resources.displayMetrics.density
+                chip.chipStartPadding = 0f; chip.chipEndPadding = 0f
+                chip.textStartPadding = 0f; chip.textEndPadding = 0f
+                chip.textAlignment = View.TEXT_ALIGNMENT_CENTER
+            }
+            b.entryDays.requestLayout()
         }
 
         fun showRepeat(once: Boolean) {
@@ -139,7 +156,7 @@ class EntryEditor(
                 val edited = Entry(
                     id = existing?.id ?: TimetableStore.newId(),
                     title = title,
-                    kind = if (b.entryKindGroup.checkedButtonId == R.id.entryKindEvent) EntryKind.EVENT else EntryKind.CLASS,
+                    kind = existing?.kind ?: EntryKind.EVENT,
                     dayOfWeek = if (once) null else days.first(),
                     date = if (once) date else null,
                     startMinute = start,

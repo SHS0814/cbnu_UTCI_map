@@ -52,16 +52,12 @@ object NextClass {
     fun estimateMinutes(meters: Double): Int = ceil(meters / WALK_METERS_PER_MINUTE).toInt().coerceAtLeast(1)
 
     /**
-     * "다음 수업 10:30 경영대학 본관 (N13) · 걸어서 6분". [placeName] is the building
+     * "다음 일정 10:30 경영대학 본관 (N13) · 걸어서 6분". [placeName] is the building
      * or the place text; [walkMinutes] from the route, else [estimatedMinutes] as "약 N분".
      */
     fun label(pick: Pick, placeName: String?, walkMinutes: Int?, estimatedMinutes: Int?): String {
-        val what = when {
-            pick.inProgress && pick.entry.kind == EntryKind.CLASS -> "수업 중"
-            pick.inProgress -> "진행 중"
-            pick.entry.kind == EntryKind.CLASS -> "다음 수업"
-            else -> "다음 일정"
-        }
+        // 수업/일정 구분 없이 모두 '일정'
+        val what = if (pick.inProgress) "진행 중" else "다음 일정"
         val parts = mutableListOf("$what ${TimeText.hm(pick.entry.startMinute)}")
         placeName?.takeIf { it.isNotBlank() }?.let { parts[0] = "${parts[0]} $it" }
         when {

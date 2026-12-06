@@ -148,8 +148,8 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
 
     override fun performClick(): Boolean = super.performClick()
 
-    private fun colorFor(entry: Entry): Int =
-        if (entry.kind == EntryKind.EVENT) EVENT_COLOR else PALETTE[Math.floorMod(entry.title.hashCode(), PALETTE.size)]
+    // 종류와 상관없이 이름마다 색 (수업/일정 구분 없음)
+    private fun colorFor(entry: Entry): Int = PALETTE[Math.floorMod(entry.title.hashCode(), PALETTE.size)]
 
     private companion object {
         const val FIRST_HOUR = 9
@@ -160,7 +160,6 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
             0xFFBA68C8.toInt(), 0xFF4DB6AC.toInt(), 0xFFF06292.toInt(), 0xFF7986CB.toInt(),
             0xFFA1887F.toInt(), 0xFF9CCC65.toInt(),
         ).map { darken(it) }.toIntArray()
-        val EVENT_COLOR = 0xFF607D8B.toInt()
 
         fun darken(color: Int): Int = Color.rgb(
             (Color.red(color) * 0.85).toInt(), (Color.green(color) * 0.85).toInt(), (Color.blue(color) * 0.85).toInt(),

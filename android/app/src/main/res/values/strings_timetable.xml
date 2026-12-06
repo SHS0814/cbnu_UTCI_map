@@ -50,8 +50,8 @@
     <string name="next_class_point">지정 위치</string>
     <string name="buildings_loading">건물 목록을 불러오는 중이에요.</string>
 
-    <string name="next_class_collapse">다음 수업 카드 접기</string>
-    <string name="next_class_expand">다음 수업 카드 펼치기</string>
+    <string name="next_class_collapse">다음 일정 카드 접기</string>
+    <string name="next_class_expand">다음 일정 카드 펼치기</string>
     <string name="next_class_no_building">건물을 정하면 길을 찾아 드려요.</string>
     <string name="next_class_pick_start">출발지를 고르세요 (내 위치를 아직 모르겠어요)</string>
     <string name="next_class_my_location">내 위치</string>

@@ -84,9 +84,9 @@ class TimetableDataTest {
     @Test
     fun cardLabel() {
         val pick = NextClass.Pick(cls("a", "경영", 1, 10 * 60 + 30), false)
-        assertEquals("다음 수업 10:30 경영대학 본관 (N13) · 걸어서 6분", NextClass.label(pick, "경영대학 본관 (N13)", 6, 3))
-        assertEquals("다음 수업 10:30 경영대학 본관 (N13) · 약 3분", NextClass.label(pick, "경영대학 본관 (N13)", null, 3))
-        assertEquals("수업 중 10:30", NextClass.label(pick.copy(inProgress = true), null, null, null))
+        assertEquals("다음 일정 10:30 경영대학 본관 (N13) · 걸어서 6분", NextClass.label(pick, "경영대학 본관 (N13)", 6, 3))
+        assertEquals("다음 일정 10:30 경영대학 본관 (N13) · 약 3분", NextClass.label(pick, "경영대학 본관 (N13)", null, 3))
+        assertEquals("진행 중 10:30", NextClass.label(pick.copy(inProgress = true), null, null, null))
         assertEquals(2, NextClass.estimateMinutes(100.0))
         assertEquals(1, NextClass.estimateMinutes(0.0))
     }
