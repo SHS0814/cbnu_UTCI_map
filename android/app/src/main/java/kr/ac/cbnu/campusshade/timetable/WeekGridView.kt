@@ -36,7 +36,7 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
     private val sp = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 1f, resources.displayMetrics)
     private val headerHeight = 34 * density
     private val hourWidth = 32 * density
-    private val hourHeight = 68 * density
+    private val hourHeight = 54 * density
     private val gridPaint = Paint().apply { color = ContextCompat.getColor(context, R.color.divider); strokeWidth = density }
     private val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary); textSize = 14 * sp; textAlign = Paint.Align.CENTER
@@ -63,18 +63,15 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
         return entries.filter { it.date == null || (!it.date.isBefore(weekStart) && !it.date.isAfter(end)) }
     }
 
-    private fun days(shown: List<Entry>): List<Int> {
-        val last = when {
-            shown.any { it.weekday == 7 } -> 7
-            shown.any { it.weekday == 6 } -> 6
-            else -> 5
-        }
-        return (1..last).toList()
-    }
+    // 일정이라 주말도 늘 보인다.
+    @Suppress("UNUSED_PARAMETER")
+    private fun days(shown: List<Entry>): List<Int> = (1..7).toList()
 
+    // 가장 이른 일정의 시각부터 가장 늦게 끝나는 시각까지만 (비어 있으면 기본 범위).
     private fun hours(shown: List<Entry>): IntRange {
-        val first = minOf(FIRST_HOUR, shown.minOfOrNull { it.startMinute / 60 } ?: FIRST_HOUR)
-        val last = maxOf(LAST_HOUR, shown.maxOfOrNull { (it.endMinute + 59) / 60 } ?: LAST_HOUR).coerceAtMost(24)
+        if (shown.isEmpty()) return FIRST_HOUR until LAST_HOUR
+        val first = shown.minOf { it.startMinute / 60 }
+        val last = shown.maxOf { (it.endMinute + 59) / 60 }.coerceIn(first + 1, 24)
         return first until last
     }
 
@@ -155,8 +152,8 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
         if (entry.kind == EntryKind.EVENT) EVENT_COLOR else PALETTE[Math.floorMod(entry.title.hashCode(), PALETTE.size)]
 
     private companion object {
-        const val FIRST_HOUR = 8
-        const val LAST_HOUR = 21
+        const val FIRST_HOUR = 9
+        const val LAST_HOUR = 18
         // 흰 글씨가 읽히는 진한 색들
         val PALETTE = intArrayOf(
             0xFFE57373.toInt(), 0xFF64B5F6.toInt(), 0xFF81C784.toInt(), 0xFFFFB74D.toInt(),
