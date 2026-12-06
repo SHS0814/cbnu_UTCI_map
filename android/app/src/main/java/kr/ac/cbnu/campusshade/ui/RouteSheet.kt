@@ -183,10 +183,10 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
 
     private val density get() = activity.resources.displayMetrics.density
 
-    /** Nothing chosen: folded to "출발지 → 도착지" (each tappable) and a hint, without X. */
+    /** Nothing chosen: folded to "출발지 → 도착지" (each tappable), without X or hint. */
     fun showEmpty() {
         title(null, null)
-        status(activity.getString(R.string.route_empty_hint))
+        status(null)
         showRouteParts(false)
         rise()
     }
