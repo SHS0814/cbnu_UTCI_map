@@ -1,5 +1,6 @@
 package kr.ac.cbnu.campusshade.ui
 
+import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
@@ -31,12 +32,7 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
 
     private val density = activity.resources.displayMetrics.density
     private val track = SkyTrackDrawable(density)
-    private val thumb = GradientDrawable().apply {
-        shape = GradientDrawable.OVAL
-        val size = (24 * density).toInt()
-        setSize(size, size)
-        setStroke((3 * density).toInt(), Color.WHITE)
-    }
+    private val thumb = SkySlider.thumb(density)
     private var skyDate: LocalDate? = null
     private var skyMinutes = 0
     private var shownSky: Pair<LocalDate, Int>? = null
@@ -81,26 +77,13 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
         skyDate = date
         if (newDate) {
             track.setDate(date)
-            val (rise, set) = SunMoon.sunriseSunset(date)
-            sheet.sunTimes.text = if (rise != null && set != null) {
-                activity.getString(R.string.sun_times, rise.format(HOUR_MINUTE), set.format(HOUR_MINUTE))
-            } else {
-                activity.getString(R.string.sun_times_none)
-            }
+            sheet.sunTimes.text = SkySlider.sunTimes(activity, date)
         }
         sheet.skyDome.setMoment(date, skyMinutes, userDriven = userSliding)
         // 한 번 움직일 때 showSelectedTime·showCard가 연달아 부르므로 같은 순간은 한 번만
         if (shownSky == date to skyMinutes) return
         shownSky = date to skyMinutes
-        val time = date.atStartOfDay(SunMoon.SEOUL).plusMinutes(skyMinutes.toLong())
-        val sun = SunMoon.sun(time)
-        thumb.setColor(SkyPalette.accent(sun.altitude, sun.azimuth < 180))
-        val clock = activity.getString(R.string.clock_time, skyMinutes / 60, skyMinutes % 60)
-        sheet.skyDome.contentDescription = if (sun.altitude > 0) {
-            activity.getString(R.string.sky_day, clock, sun.altitude.toInt())
-        } else {
-            activity.getString(R.string.sky_night, clock)
-        }
+        SkySlider.showSun(activity, thumb, sheet.skyDome, date, skyMinutes)
     }
 
     // 오른쪽 아래 시각 카드: "현재 시각"/"선택 시각", 시:분, 오늘이 아니면 날짜도
@@ -132,9 +115,45 @@ class TimeSheet(private val activity: AppCompatActivity, private val binding: Ac
     fun dismiss() = dialog.dismiss()
 
     private companion object {
-        val HOUR_MINUTE: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         val MONTH_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd")
         val DATE_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN)
+    }
+}
+
+/**
+ * What the map's time sheet and the timetable's time picker share around
+ * [SkyDomeView] and [SkyTrackDrawable]: the white-ring thumb, the sunrise/sunset
+ * line and the thumb colour + dome description for one moment.
+ */
+object SkySlider {
+    private val HOUR_MINUTE: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    fun thumb(density: Float): GradientDrawable = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        val size = (24 * density).toInt()
+        setSize(size, size)
+        setStroke((3 * density).toInt(), Color.WHITE)
+    }
+
+    fun sunTimes(context: Context, date: LocalDate): String {
+        val (rise, set) = SunMoon.sunriseSunset(date)
+        return if (rise != null && set != null) {
+            context.getString(R.string.sun_times, rise.format(HOUR_MINUTE), set.format(HOUR_MINUTE))
+        } else {
+            context.getString(R.string.sun_times_none)
+        }
+    }
+
+    /** Thumb in that moment's sky colour; the dome's spoken description. */
+    fun showSun(context: Context, thumb: GradientDrawable, dome: View, date: LocalDate, minutes: Int) {
+        val sun = SunMoon.sun(date.atStartOfDay(SunMoon.SEOUL).plusMinutes(minutes.toLong()))
+        thumb.setColor(SkyPalette.accent(sun.altitude, sun.azimuth < 180))
+        val clock = context.getString(R.string.clock_time, minutes / 60, minutes % 60)
+        dome.contentDescription = if (sun.altitude > 0) {
+            context.getString(R.string.sky_day, clock, sun.altitude.toInt())
+        } else {
+            context.getString(R.string.sky_night, clock)
+        }
     }
 }
 

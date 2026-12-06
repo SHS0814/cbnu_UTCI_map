@@ -31,6 +31,10 @@
     <string name="entry_schedule_label">SCHEDULE</string>
     <string name="entry_start">시작</string>
     <string name="entry_end">끝</string>
+    <string name="entry_start_sheet">시작 시각</string>
+    <string name="entry_end_sheet">끝 시각</string>
+    <string name="entry_time_confirm">확인</string>
+    <string name="entry_time_now">지금</string>
     <string name="entry_place_hint">장소 (예: N13-201)</string>
     <string name="entry_building">건물</string>
     <string name="entry_pick_building">장소를 입력하면 자동 선택</string>

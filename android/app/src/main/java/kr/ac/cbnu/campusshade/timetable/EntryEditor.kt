@@ -1,7 +1,6 @@
 package kr.ac.cbnu.campusshade.timetable
 
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -106,16 +105,22 @@ class EntryEditor(
         b.entryDate.setOnClickListener {
             DatePickerDialog(activity, { _, y, m, d -> date = LocalDate.of(y, m + 1, d); showDate() }, date.year, date.monthValue - 1, date.dayOfMonth).show()
         }
+        // 시작·끝: 지도 시각 시트와 같은 하늘 돔 + 슬라이더 (그 일정 날의 하늘)
+        fun skyDate() = EntryTimeSheet.skyDate(
+            if (once) date else null,
+            dayButtons.indexOfFirst { it.isSelected }.takeIf { it >= 0 }?.plus(1) ?: defaultDay,
+            LocalDate.now(),
+        )
         b.entryStart.setOnClickListener {
-            TimePickerDialog(activity, { _, h, m ->
+            EntryTimeSheet(activity, R.string.entry_start_sheet, skyDate(), start) { picked ->
                 val length = end - start
-                start = h * 60 + m
+                start = picked
                 end = (start + length.coerceAtLeast(5)).coerceAtMost(24 * 60 - 1)
                 showTimes()
-            }, start / 60, start % 60, true).show()
+            }.show()
         }
         b.entryEnd.setOnClickListener {
-            TimePickerDialog(activity, { _, h, m -> end = h * 60 + m; showTimes() }, end / 60, end % 60, true).show()
+            EntryTimeSheet(activity, R.string.entry_end_sheet, skyDate(), end) { picked -> end = picked; showTimes() }.show()
         }
         // 장소를 고치면, 손으로 고른 건물이 없을 때만 다시 맞춰 본다.
         b.entryPlace.doAfterTextChanged { text ->
