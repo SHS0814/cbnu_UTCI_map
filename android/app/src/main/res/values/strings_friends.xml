@@ -30,12 +30,11 @@
     <string name="friends_code_copied">친구 코드를 복사했어요.</string>
     <string name="friends_share_code_text">캠퍼스 그늘 지도 친구 코드: %1$s\n앱의 친구 탭 → 친구 추가에 입력해 주세요.</string>
     <string name="friends_location">내 위치 공유</string>
-    <string name="friends_share_off">공유하지 않는 중</string>
-    <string name="friends_share_on">공유 중 · %1$s (%2$s까지)</string>
-    <string name="friends_share_stop">공유 중지</string>
-    <string name="friends_share_note">앱이 화면에 있을 때만 30초마다 보내요. 앱을 닫거나 다른 앱으로 가면 보내지 않고, 정한 시간이 지나면 저절로 꺼져요.</string>
+    <string name="friends_share_off">켜면 친구에게 내 위치가 보여요</string>
+    <string name="friends_share_on">공유 중 · 앱이 화면에 있을 때만 30초마다 보내요</string>
+    <string name="friends_share_note">앱을 닫거나 다른 앱으로 가면 보내지 않고, 친구 화면의 내 위치는 10분 뒤 사라져요. 스위치는 끌 때까지 켜져 있어 앱을 다시 열면 이어서 보내요.</string>
     <string name="friends_consent_title">내 위치를 친구에게 공유할까요?</string>
-    <string name="friends_consent">• 보내는 것: 지금 위치(위도·경도)와 정확도\n• 보는 사람: 서로 친구 요청을 수락한 친구만\n• 기간: 고른 %1$s 동안, 앱이 화면에 있을 때 30초마다\n• 보관: 서버 메모리에 마지막 위치 하나만, 마지막으로 보낸 뒤 최대 10분. 기록이나 이동 경로는 남기지 않아요.\n• 언제든 \"공유 중지\"로 바로 멈출 수 있어요.\n\n위치 권한이 없으면 다음에 앱 사용 중 위치 권한을 물어요 (백그라운드 위치는 쓰지 않아요).</string>
+    <string name="friends_consent">• 보내는 것: 지금 위치(위도·경도)와 정확도\n• 보는 사람: 서로 친구 요청을 수락한 친구만\n• 기간: 스위치를 끌 때까지, 앱이 화면에 있을 때만 30초마다\n• 보관: 서버 메모리에 마지막 위치 하나만, 마지막으로 보낸 뒤 최대 10분. 기록이나 이동 경로는 남기지 않아요.\n• 언제든 스위치를 끄면 바로 멈춰요.\n\n위치 권한이 없으면 다음에 앱 사용 중 위치 권한을 물어요 (백그라운드 위치는 쓰지 않아요).</string>
     <string name="friends_consent_agree">동의하고 공유</string>
     <string name="friends_location_denied">위치 권한이 없어 위치를 공유할 수 없어요.</string>
     <string name="friends_no_fix">위치를 찾는 중이에요. 잡히면 바로 보내요.</string>

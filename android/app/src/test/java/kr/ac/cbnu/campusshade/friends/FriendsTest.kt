@@ -44,10 +44,11 @@ class FriendsTest {
         assertTrue(requests.outgoing.isEmpty())
     }
 
-    @Test fun locationBodyHasTheFourFields() {
-        val body = JSONObject(FriendsJson.locationBody(36.6, 127.4, 8.0, 60))
-        assertEquals(setOf("lat", "lon", "accuracy_m", "share_minutes"), body.keys().asSequence().toSet())
-        assertEquals(60, body.getInt("share_minutes"))
+    @Test fun locationBodyHasNoShareMinutes() {
+        // Without share_minutes the server keeps the share open while PUTs keep coming.
+        val body = JSONObject(FriendsJson.locationBody(36.6, 127.4, 8.0))
+        assertEquals(setOf("lat", "lon", "accuracy_m"), body.keys().asSequence().toSet())
+        assertEquals(36.6, body.getDouble("lat"), 0.0)
     }
 
     @Test fun mapPointsOnlyForFreshLocationsAndNamesAreEscaped() {
@@ -76,15 +77,6 @@ class FriendsTest {
         assertFalse(FriendsText.isFresh(noon, noon + 10 * 60_000 + 1))
     }
 
-    @Test fun remainingAndDurationTexts() {
-        assertEquals("25분 남음", FriendsText.remaining(noon + 25 * 60_000, noon))
-        assertEquals("1분 남음", FriendsText.remaining(noon + 1_000, noon))
-        assertEquals("1시간 5분 남음", FriendsText.remaining(noon + 65 * 60_000, noon))
-        assertEquals("3시간 남음", FriendsText.remaining(noon + 180 * 60_000, noon))
-        assertNull(FriendsText.remaining(noon, noon))
-        assertEquals(listOf("30분", "1시간", "3시간"), FriendsText.SHARE_CHOICES.map(FriendsText::duration))
-    }
-
     @Test fun friendStatusLine() {
         val sharing = Friend("a", "A", FriendLocation(0.0, 0.0, 0.0, noon), noon + 1)
         assertEquals("위치 공유 중 · 3분 전", FriendsText.friendStatus(sharing, noon + 3 * 60_000))
@@ -100,27 +92,31 @@ class FriendsTest {
         assertEquals("ABC234", FriendsText.cleanCode(" abc-234 "))
     }
 
-    @Test fun shareStateSendsEveryThirtySecondsInTheForegroundUntilItEnds() {
+    @Test fun shareSwitchSendsEveryThirtySecondsInTheForegroundWithNoEnd() {
         var share = ShareState()
-        assertFalse(share.isOn(noon))
+        assertFalse(share.on)
         assertFalse(share.shouldSend(noon, foreground = true))
-        share = share.start(30, noon)
-        assertTrue(share.isOn(noon))
+        share = share.start()
+        assertTrue(share.on)
         assertTrue(share.shouldSend(noon, foreground = true))
         assertFalse(share.shouldSend(noon, foreground = false))
-        share = share.sent(noon, ms("2026-10-01T12:30:00+00:00"))
+        share = share.sent(noon)
         assertFalse(share.shouldSend(noon + 29_000, foreground = true))
         assertTrue(share.shouldSend(noon + 30_000, foreground = true))
-        // A server end later than chosen never extends the share.
-        share = share.sent(noon + 30_000, ms("2026-10-01T13:00:00+00:00"))
-        assertEquals(noon + 30 * 60_000, share.untilMs)
-        // Over at the chosen end.
-        val end = noon + 30 * 60_000
-        assertFalse(share.isOn(end))
-        assertFalse(share.shouldSend(end, foreground = true))
-        assertEquals(ShareState(), share.expire(end))
-        assertEquals(share, share.expire(end - 1))
+        // No expiry: still on hours later.
+        val later = noon + 5 * 60 * 60_000L
+        share = share.sent(later)
+        assertTrue(share.on)
+        assertTrue(share.shouldSend(later + 30_000, foreground = true))
         assertEquals(ShareState(), share.stop())
+        assertFalse(share.stop().shouldSend(later + 60_000, foreground = true))
+    }
+
+    @Test fun switchRestoredOnAfterRestartSendsAtOnce() {
+        // Only "on" is kept across restarts; the first tick in the foreground sends.
+        val restored = ShareState(on = true)
+        assertTrue(restored.shouldSend(noon, foreground = true))
+        assertFalse(restored.shouldSend(noon, foreground = false))
     }
 
     @Test fun pollingOnlyWithAnIdInTheForegroundOnMapOrFriendsTab() {

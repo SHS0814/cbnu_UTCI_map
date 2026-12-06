@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /**
- * The friend ID, the one-time consent and my running share, in their own
+ * The friend ID, the one-time consent and the 내 위치 공유 switch, in their own
  * SharedPreferences file ("friends"), apart from the app settings. Opened
  * only when first needed; "친구 기능 끄기" wipes the whole file.
  */
@@ -31,21 +31,11 @@ class FriendAccountStore(private val context: Context) {
         get() = prefs.getBoolean("share_consent", false)
         set(value) = prefs.edit().putBoolean("share_consent", value).apply()
 
-    var share: ShareState
-        get() {
-            val until = prefs.getLong("share_until", 0L)
-            val minutes = prefs.getInt("share_minutes", 0)
-            return if (until > 0 && minutes > 0) ShareState(minutes, until) else ShareState()
-        }
-        set(value) {
-            val edit = prefs.edit()
-            if (value.untilMs != null && value.minutes != null) {
-                edit.putLong("share_until", value.untilMs).putInt("share_minutes", value.minutes)
-            } else {
-                edit.remove("share_until").remove("share_minutes")
-            }
-            edit.apply()
-        }
+    /** The 내 위치 공유 switch; stays on across restarts until turned off (or the ID is deleted). */
+    var sharing: Boolean
+        get() = prefs.getBoolean("share_on", false)
+        // share_until/share_minutes: the timed share of older builds, dropped on the first write.
+        set(value) = prefs.edit().putBoolean("share_on", value).remove("share_until").remove("share_minutes").apply()
 
     fun wipe() {
         prefs.edit().clear().apply()
