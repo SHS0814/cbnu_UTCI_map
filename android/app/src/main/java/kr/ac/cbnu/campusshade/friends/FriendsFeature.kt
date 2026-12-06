@@ -78,6 +78,22 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
     private var awaitingPermission = false
     private var problem: Int? = null
 
+    /** Called when the ID appears or goes away (start, sign-up, delete): the map settings show the 친구 위치 pair only while it is on. */
+    var onActiveChanged: (Boolean) -> Unit = {}
+    val isActive: Boolean get() = account != null
+
+    /**
+     * 지도 설정의 친구 위치 표시/숨김. 숨겨도 내 위치 공유와 친구 목록 갱신은 그대로 돈다;
+     * 지도 점·이름과 점 누르기만 멈춘다. 다시 켜면 마지막 목록을 바로 그리고 새로 받아 온다.
+     */
+    var mapVisible: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            host.layers()?.friends?.setVisible(value)
+            if (value) { showOnMap(); refreshFriends() }
+        }
+
     private val tick = object : Runnable {
         override fun run() {
             onTick()
@@ -95,6 +111,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
                 loaded = true
                 account = store.account
                 if (account != null) share = ShareState(on = store.sharing)
+                if (account != null) onActiveChanged(true)
             }
             restartTick()
         }
@@ -201,6 +218,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
                 showProblem(null)
                 render()
                 restartTick()
+                onActiveChanged(true)
             } else if (!handled(code)) {
                 toast(R.string.friends_unavailable)
             }
@@ -291,11 +309,15 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         val layers = host.layers() ?: return
         val now = System.currentTimeMillis()
         if (layers.friends == null && !FriendPolling.needsLayer(account != null, friends, now)) return
-        layers.friendLayer().show(FriendsJson.geoJson(friends, now))
+        layers.friendLayer().apply {
+            setVisible(mapVisible)
+            show(FriendsJson.geoJson(friends, now))
+        }
     }
 
     /** The friend under a tap on the map; null while no friend layer exists. */
     fun friendAt(screen: PointF, slop: Float): Friend? {
+        if (!mapVisible) return null
         val map = host.map() ?: return null
         val id = host.layers()?.friends?.friendAt(map, screen, slop) ?: return null
         return friends.firstOrNull { it.userId == id }
@@ -616,6 +638,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         sheet?.dismiss()
         host.layers()?.dropFriends()
         render()
+        onActiveChanged(false)
     }
 
     private fun hideKeyboard(view: View) {

@@ -21,6 +21,8 @@ class AppSettings(context: Context) {
     var heatmap: Boolean by flag("layer_heatmap", true)
     var wind: Boolean by flag("wind_arrows", false)
     var sensors: Boolean by flag("sensor_sites", true)
+    /** Friends' dots on the map (only offered once the friend feature is on). */
+    var friendsOnMap: Boolean by flag("friend_locations", true)
     /** Phone BLE collection was on; BleCollector itself forgets it when the app stops. */
     var bleCollect: Boolean by flag("ble_collect", false)
 

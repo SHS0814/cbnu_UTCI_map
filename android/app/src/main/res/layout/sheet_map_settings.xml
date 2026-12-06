@@ -198,10 +198,41 @@
                     android:layout_weight="1" />
             </LinearLayout>
         </LinearLayout>
-        <Space
+        <!-- 친구 위치: 친구 기능(ID)을 켠 사람에게만 보인다. 그 전에는 빈 자리로 남는다. -->
+        <LinearLayout
+            android:id="@+id/friendsColumn"
             android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="12dp" />
+            android:layout_marginStart="12dp"
+            android:orientation="vertical"
+            android:visibility="invisible">
+
+            <TextView
+                style="@style/CampusShade.SheetLabel"
+                android:layout_marginTop="14dp"
+                android:text="@string/map_settings_friends" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/friendsOff"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+
+                <include
+                    android:id="@+id/friendsOn"
+                    layout="@layout/item_map_option"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

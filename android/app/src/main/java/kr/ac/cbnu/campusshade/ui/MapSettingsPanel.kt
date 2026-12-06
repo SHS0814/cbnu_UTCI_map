@@ -13,7 +13,8 @@ import kr.ac.cbnu.campusshade.databinding.SheetMapSettingsBinding
 
 /**
  * The map settings sheet ([MapSettingsDialog]): 3D/2D, satellite/plain base map,
- * heatmap/shadows, wind arrows and sensor sites, each a pair of picture cards.
+ * heatmap/shadows, wind arrows, sensor sites and (once the friend feature is
+ * on) friends' locations, each a pair of picture cards.
  * Each choice is reported as the value the user picked; showing a value
  * changes the cards only.
  */
@@ -24,6 +25,9 @@ class MapSettingsPanel(sheet: SheetMapSettingsBinding) {
     var onHeatmapPicked: (Boolean) -> Unit = {}
     var onWindPicked: (Boolean) -> Unit = {}
     var onSensorsPicked: (Boolean) -> Unit = {}
+    var onFriendsPicked: (Boolean) -> Unit = {}
+
+    private val friendsColumn = sheet.friendsColumn
 
     // 각 항목은 (true일 때 카드, false일 때 카드) 한 쌍이다.
     private val view = OptionPair(
@@ -51,6 +55,11 @@ class MapSettingsPanel(sheet: SheetMapSettingsBinding) {
         Option(sheet.sensorsOn, R.drawable.preview_sensors_on, R.string.sensors_on),
         Option(sheet.sensorsOff, R.drawable.preview_sensors_off, R.string.sensors_off),
     ) { onSensorsPicked(it) }
+    private val friends = OptionPair(
+        R.string.map_settings_friends,
+        Option(sheet.friendsOn, R.drawable.preview_friends_on, R.string.friends_map_on),
+        Option(sheet.friendsOff, R.drawable.preview_friends_off, R.string.friends_map_off),
+    ) { onFriendsPicked(it) }
 
     fun show3d(is3d: Boolean) = view.show(is3d)
 
@@ -61,6 +70,13 @@ class MapSettingsPanel(sheet: SheetMapSettingsBinding) {
     fun showWind(wind: Boolean) = this.wind.show(wind)
 
     fun showSensors(sensors: Boolean) = this.sensors.show(sensors)
+
+    fun showFriends(friends: Boolean) = this.friends.show(friends)
+
+    /** 친구 위치 항목은 친구 기능을 켠 동안만 보인다; 꺼져 있으면 빈 자리(INVISIBLE)로 둔다. */
+    fun setFriendsAvailable(available: Boolean) {
+        friendsColumn.visibility = if (available) View.VISIBLE else View.INVISIBLE
+    }
 
     private class Option(val card: ItemMapOptionBinding, @DrawableRes val picture: Int, @StringRes val label: Int)
 

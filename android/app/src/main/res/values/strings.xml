@@ -45,6 +45,9 @@
     <string name="wind_on">켬</string>
     <string name="sensors_off">숨김</string>
     <string name="sensors_on">표시</string>
+    <string name="map_settings_friends">친구 위치</string>
+    <string name="friends_map_off">숨김</string>
+    <string name="friends_map_on">표시</string>
     <string name="map_option_description">%1$s: %2$s</string>
 
     <!-- 센서 정보 -->

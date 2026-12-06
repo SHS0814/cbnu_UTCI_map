@@ -228,6 +228,8 @@ class MainActivity : AppCompatActivity() {
         timetable = TimetableScreen(this, binding.timetableScreen) { nextClass.reload() }
         sensorScreen = SensorScreen(this, binding.sensorScreen, settings, bleToggle) { site -> showSensorOnMap(site) }
         friends = FriendsFeature(this, friendsHost)
+        friends.mapVisible = settings.friendsOnMap
+        friends.onActiveChanged = { mapSettings.setFriendsAvailable(it) }
         tabs.onTabChanged = { tab ->
             when (tab) {
                 MainTab.TIMETABLE -> timetable.onShown()
@@ -318,6 +320,14 @@ class MainActivity : AppCompatActivity() {
                 if (showSensors) refreshLiveSensors()
             }
         }
+        mapSettings.onFriendsPicked = {
+            if (it != friends.mapVisible) {
+                settings.friendsOnMap = it
+                friends.mapVisible = it
+                mapSettings.showFriends(it)
+            }
+        }
+        mapSettings.showFriends(friends.mapVisible)
 
         binding.compassButton.setOnClickListener {
             map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 400)

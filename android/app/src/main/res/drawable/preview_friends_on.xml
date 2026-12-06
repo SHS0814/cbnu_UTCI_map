@@ -1,0 +1,16 @@
+<!-- 지도 설정 미리보기: 친구 위치 표시 (FriendLayer와 같은 청록 점, 흰 테두리, 아래 이름) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#E7ECE4" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,41L80,29L80,35L0,47Z" />
+    <!-- 이름 자리: 흰 테두리를 두른 짧은 청록 글자 줄 -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round"
+        android:pathData="M18,22H32 M48,40H62" />
+    <path android:strokeColor="#0F766E" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M18,22H32 M48,40H62" />
+    <path android:fillColor="#0F766E" android:strokeColor="#FFFFFF" android:strokeWidth="2.5"
+        android:pathData="M25,13m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0 M55,31m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0" />
+</vector>

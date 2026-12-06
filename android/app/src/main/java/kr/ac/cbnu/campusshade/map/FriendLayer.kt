@@ -62,6 +62,13 @@ class FriendLayer(private val style: Style) {
         else style.addLayer(layer)
     }
 
+    /** 지도 설정의 친구 위치 숨김/표시. 숨긴 레이어는 탭 검사([friendAt])에도 걸리지 않는다. */
+    fun setVisible(visible: Boolean) {
+        val visibility = visibleIf(visible)
+        style.getLayer(MapStyle.FRIEND_LAYER)?.setProperties(visibility)
+        style.getLayer(MapStyle.FRIEND_LABEL_LAYER)?.setProperties(visibility)
+    }
+
     fun show(geoJson: String) {
         style.getSourceAs<GeoJsonSource>(MapStyle.FRIEND_SOURCE)?.setGeoJson(geoJson)
     }
