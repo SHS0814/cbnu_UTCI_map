@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 시간표 (timetable/): 에브리타임 가져오기, 주간 시간표, 다음 수업 카드 -->
 <resources>
-    <string name="timetable_title">시간표</string>
+    <string name="timetable_title">일정</string>
     <string name="timetable_back">닫기</string>
     <string name="timetable_add">추가</string>
     <string name="timetable_import">에브리타임에서 가져오기</string>
-    <string name="timetable_empty">아직 시간표가 없어요.\n에브리타임에서 가져오거나 + 로 직접 추가하세요.</string>
+    <string name="timetable_empty">아직 일정이 없어요.\n에브리타임에서 시간표를 가져오거나 + 로 직접 추가하세요.</string>
     <string name="timetable_dated_title">날짜가 정해진 일정</string>
 
     <string name="import_title">에브리타임에서 가져오기</string>
