@@ -35,6 +35,9 @@ class PinDragger(
     private var dragMoved = false
     private var dragOriginal: Place? = null
 
+    /** A pin is held (pressed or being dragged): its place must not be moved under the finger. */
+    val isDragging: Boolean get() = dragRole != null
+
     @SuppressLint("ClickableViewAccessibility")
     fun attach() {
         val touchSlop = ViewConfiguration.get(mapView.context).scaledTouchSlop

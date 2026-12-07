@@ -22,18 +22,13 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import kr.ac.cbnu.campusshade.MainTab
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.databinding.ScreenFriendsBinding
-import kr.ac.cbnu.campusshade.databinding.SheetFriendBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import org.json.JSONObject
 import org.maplibre.android.maps.MapLibreMap
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * The 친구 tab and everything behind it: the ID, friend requests, the friend
@@ -57,17 +52,16 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         fun map(): MapLibreMap?
         fun layers(): MapLayers?
         fun showScreen(root: View)
-        /** Go to the map tab and centre on this point. */
-        fun showOnMap(lat: Double, lon: Double)
-        /** Route from where I am to this point, through the route sheet. */
-        fun routeTo(name: String, lat: Double, lon: Double)
+        /** Route from where I am to [friend] (or, while picking an end on the map, set that end); the end follows them. */
+        fun routeToFriend(friend: Friend)
+        /** Every friends poll that came back: a route end set on a friend moves with them. */
+        fun onFriendsUpdated(friends: List<Friend>)
     }
 
     private val store = FriendAccountStore(activity)
     private val handler = Handler(Looper.getMainLooper())
     private var api: FriendApi? = null
     private var screen: ScreenFriendsBinding? = null
-    private var sheet: BottomSheetDialog? = null
 
     /** Read from the preferences on the first start; null = no ID (the feature is off). */
     private var account: FriendAccount? = null
@@ -77,9 +71,25 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
     private var requests = FriendRequests(emptyList(), emptyList())
     private var foreground = false
     private var sending = false
-    private var pendingMinutes: Int? = null
+    private var pendingShare = false
     private var awaitingPermission = false
     private var problem: Int? = null
+
+    /** Called when the ID appears or goes away (start, sign-up, delete): the map settings show the 친구 위치 pair only while it is on. */
+    var onActiveChanged: (Boolean) -> Unit = {}
+    val isActive: Boolean get() = account != null
+
+    /**
+     * 지도 설정의 친구 위치 표시/숨김. 숨겨도 내 위치 공유와 친구 목록 갱신은 그대로 돈다;
+     * 지도 점·이름과 점 누르기만 멈춘다. 다시 켜면 마지막 목록을 바로 그리고 새로 받아 온다.
+     */
+    var mapVisible: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            host.layers()?.friends?.setVisible(value)
+            if (value) { showOnMap(); refreshFriends() }
+        }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -97,7 +107,8 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
             if (!loaded) {
                 loaded = true
                 account = store.account
-                if (account != null) share = store.share
+                if (account != null) share = ShareState(on = store.sharing)
+                if (account != null) onActiveChanged(true)
             }
             restartTick()
         }
@@ -113,7 +124,6 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
     fun dispose() {
         handler.removeCallbacksAndMessages(null)
         api?.cancelAll()
-        sheet?.dismiss()
     }
 
     fun onTabChanged(tab: MainTab) {
@@ -130,7 +140,8 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
 
     private fun onTick() {
         val now = System.currentTimeMillis()
-        expireShare(now)
+        // 스위치가 켜진 채 앱을 다시 열었을 때: 지도가 준비되면 위치 갱신부터 켠다.
+        if (share.on && host.lastLocation() == null && host.hasLocationPermission()) host.startLocation()
         if (FriendPolling.shouldPoll(account != null, foreground, host.tab)) refreshFriends()
         if (host.tab == MainTab.FRIENDS && account != null) refreshRequests()
         maybeSend(now)
@@ -139,7 +150,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
 
     /** The app's location updates: send now if a share is on and the last send is old enough. */
     fun onLocation() {
-        if (account == null || share.untilMs == null) return
+        if (account == null || !share.on) return
         maybeSend(System.currentTimeMillis())
     }
 
@@ -168,6 +179,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
                 showProblem(null)
                 showOnMap()
                 render()
+                host.onFriendsUpdated(friends)
             } else if (code == 401) {
                 handled(code)
             } else if (code == null || code == 503) {
@@ -203,6 +215,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
                 showProblem(null)
                 render()
                 restartTick()
+                onActiveChanged(true)
             } else if (!handled(code)) {
                 toast(R.string.friends_unavailable)
             }
@@ -211,59 +224,49 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
 
     // ---- my location ----
 
-    private fun expireShare(now: Long) {
-        val expired = share.expire(now)
-        if (expired != share) {
-            share = expired
-            store.share = share
-            // The server ends it at the same time; make sure it does even if it had started a later one.
-            account?.token?.let { api().request("DELETE", "api/friends/location", it) { _, _ -> } }
-        }
-    }
-
     private fun maybeSend(now: Long) {
         val token = account?.token ?: return
         if (sending || !share.shouldSend(now, foreground)) return
         val here = host.lastLocation() ?: return
         // 2분보다 오래된 위치는 보내지 않는다 (새 위치가 오면 그때 보낸다).
         if (here.time > 0 && now - here.time > STALE_FIX_MS) return
-        val minutes = share.minutes ?: return
         sending = true
-        val body = FriendsJson.locationBody(here.latitude, here.longitude, here.accuracy.toDouble(), minutes)
-        api().request("PUT", "api/friends/location", token, body) { code, response ->
+        val body = FriendsJson.locationBody(here.latitude, here.longitude, here.accuracy.toDouble())
+        api().request("PUT", "api/friends/location", token, body) { code, _ ->
             sending = false
             val at = System.currentTimeMillis()
             when {
-                code == 200 -> {
-                    share = share.sent(at, FriendsJson.time(response?.optString("sharing_until")))
-                    store.share = share
-                    render()
-                }
-                // 너무 잦음·네트워크 오류: 다음 차례에 다시 보낸다.
-                code == 429 || code == null -> share = share.copy(lastSentMs = at)
+                // 보내는 사이에 스위치를 껐다: 늦게 닿은 이 위치도 서버에서 지운다.
+                !share.on -> if (code == 200) api().request("DELETE", "api/friends/location", token) { _, _ -> }
+                // 너무 잦음·네트워크 오류도 다음 차례(30초 뒤)에 다시 보낸다.
+                code == 200 || code == 429 || code == null -> share = share.sent(at)
                 else -> handled(code)
             }
         }
     }
 
-    private fun onShareButton(minutes: Int) {
-        pendingMinutes = minutes
+    /** The switch was turned on: consent once, then the permission if needed, then share. */
+    private fun turnShareOn() {
+        pendingShare = true
         when (ShareFlow.next(store.consented, host.hasLocationPermission())) {
-            ShareStep.ASK_CONSENT -> askConsent(minutes)
+            ShareStep.ASK_CONSENT -> askConsent()
             ShareStep.ASK_PERMISSION -> { awaitingPermission = true; host.requestLocationPermission() }
-            ShareStep.START -> startShare(minutes)
+            ShareStep.START -> startShare()
         }
     }
 
-    private fun askConsent(minutes: Int) {
+    private fun askConsent() {
         AlertDialog.Builder(activity)
             .setTitle(R.string.friends_consent_title)
-            .setMessage(activity.getString(R.string.friends_consent, FriendsText.duration(minutes)))
+            .setMessage(R.string.friends_consent)
             .setPositiveButton(R.string.friends_consent_agree) { _, _ ->
                 store.consented = true
-                onShareButton(minutes)
+                turnShareOn()
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> pendingMinutes = null }
+            .setNegativeButton(android.R.string.cancel, null)
+            // 취소·뒤로 가기: 스위치는 꺼진 채로.
+            .setOnCancelListener { pendingShare = false; render() }
+            .setOnDismissListener { if (!store.consented) { pendingShare = false; render() } }
             .show()
     }
 
@@ -271,30 +274,28 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
     fun onPermissionResult(granted: Boolean): Boolean {
         if (!awaitingPermission) return false
         awaitingPermission = false
-        val minutes = pendingMinutes
-        if (granted && minutes != null) startShare(minutes) else if (!granted) toast(R.string.friends_location_denied)
+        val wanted = pendingShare
+        pendingShare = false
+        if (granted && wanted) startShare() else if (!granted) toast(R.string.friends_location_denied)
+        render()
         return true
     }
 
-    private fun startShare(minutes: Int) {
-        val token = account?.token ?: return
-        pendingMinutes = null
+    private fun startShare() {
+        pendingShare = false
+        if (account == null) return
         host.startLocation()
-        val wasOn = share.isOn(System.currentTimeMillis())
-        share = share.start(minutes, System.currentTimeMillis())
-        store.share = share
+        share = share.start()
+        store.sharing = true
         render()
-        val send = {
-            maybeSend(System.currentTimeMillis())
-            if (host.lastLocation() == null) toast(R.string.friends_no_fix)
-        }
-        // 다시 고르면 처음부터: 서버의 지난 공유를 끝내고 새로 시작한다.
-        if (wasOn) api().request("DELETE", "api/friends/location", token) { _, _ -> send() } else send()
+        maybeSend(System.currentTimeMillis())
+        if (host.lastLocation() == null) toast(R.string.friends_no_fix)
     }
 
     private fun stopShare() {
+        pendingShare = false
         share = share.stop()
-        store.share = share
+        store.sharing = false
         render()
         account?.token?.let { api().request("DELETE", "api/friends/location", it) { code, _ -> if (code != 204) handled(code) } }
     }
@@ -305,31 +306,18 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         val layers = host.layers() ?: return
         val now = System.currentTimeMillis()
         if (layers.friends == null && !FriendPolling.needsLayer(account != null, friends, now)) return
-        layers.friendLayer().show(FriendsJson.geoJson(friends, now))
+        layers.friendLayer().apply {
+            setVisible(mapVisible)
+            show(FriendsJson.geoJson(friends, now))
+        }
     }
 
-    /** The friend under a tap on the map; null while no friend layer exists. */
+    /** The friend under a tap on the map; null while no friend layer exists or friends are hidden. */
     fun friendAt(screen: PointF, slop: Float): Friend? {
+        if (!mapVisible) return null
         val map = host.map() ?: return null
         val id = host.layers()?.friends?.friendAt(map, screen, slop) ?: return null
         return friends.firstOrNull { it.userId == id }
-    }
-
-    fun showSheet(friend: Friend) {
-        val loc = friend.location ?: return
-        val binding = SheetFriendBinding.inflate(activity.layoutInflater)
-        binding.friendSheetName.text = friend.nickname
-        binding.friendSheetUpdated.text = activity.getString(
-            R.string.friends_sheet_updated, FriendsText.ago(loc.updatedAtMs, System.currentTimeMillis()), loc.accuracyM.toInt(),
-        )
-        val dialog = BottomSheetDialog(activity).apply { setContentView(binding.root) }
-        binding.friendSheetRoute.setOnClickListener {
-            dialog.dismiss()
-            host.routeTo(friend.nickname, loc.lat, loc.lon)
-        }
-        sheet?.dismiss()
-        sheet = dialog
-        dialog.show()
     }
 
     // ---- the tab ----
@@ -345,11 +333,8 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         binding.friendsCopyButton.setOnClickListener { copyCode() }
         binding.friendsShareCodeButton.setOnClickListener { shareCode() }
         binding.friendsNewCodeButton.setOnClickListener { confirmNewCode() }
-        listOf(binding.friendsShare30 to 30, binding.friendsShare60 to 60, binding.friendsShare180 to 180).forEach { (button, minutes) ->
-            button.text = FriendsText.duration(minutes)
-            button.setOnClickListener { onShareButton(minutes) }
-        }
-        binding.friendsShareStop.setOnClickListener { stopShare() }
+        // 카드 어디를 눌러도 스위치처럼 (센서 탭의 "폰으로 센서 수집"과 같음).
+        binding.friendsShareCard.setOnClickListener { binding.friendsShareSwitch.toggle() }
         binding.friendsAddButton.setOnClickListener { addFriend() }
         binding.friendsCodeInput.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_DONE) { addFriend(); true } else false
@@ -358,7 +343,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         if (!loaded) {
             loaded = true
             account = store.account
-            if (account != null) share = store.share
+            if (account != null) share = ShareState(on = store.sharing)
         }
         render()
     }
@@ -372,19 +357,24 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         val now = System.currentTimeMillis()
         b.friendsMyName.text = me.nickname
         b.friendsMyCode.text = me.code
-        val until = share.untilMs
-        val left = until?.let { FriendsText.remaining(it, now) }
-        b.friendsShareStatus.text = if (until != null && left != null) {
-            activity.getString(R.string.friends_share_on, left, TIME.format(Instant.ofEpochMilli(until).atZone(ZoneId.systemDefault())))
-        } else {
-            activity.getString(R.string.friends_share_off)
-        }
-        b.friendsShareStop.visibility = if (left != null) View.VISIBLE else View.GONE
+        renderShare(b)
         fillRequests(b.friendsIncoming, b.friendsIncomingTitle, requests.incoming, incoming = true)
         fillRequests(b.friendsOutgoing, b.friendsOutgoingTitle, requests.outgoing, incoming = false)
         fillFriends(b, now)
         b.friendsProblem.visibility = if (problem == null) View.GONE else View.VISIBLE
         problem?.let { b.friendsProblem.setText(it) }
+    }
+
+    // 스위치는 공유 상태로만 움직인다 (동의·권한 대화상자 중에는 켜 둔 채, 취소하면 꺼짐).
+    private fun renderShare(b: ScreenFriendsBinding) {
+        val on = share.on
+        b.friendsShareSwitch.setOnCheckedChangeListener(null)
+        b.friendsShareSwitch.isChecked = on || pendingShare
+        b.friendsShareSwitch.setOnCheckedChangeListener { _, checked ->
+            if (checked != share.on) if (checked) turnShareOn() else stopShare()
+        }
+        b.friendsShareStatus.setText(if (on) R.string.friends_share_on else R.string.friends_share_off)
+        b.friendsShareCard.setBackgroundResource(if (on) R.drawable.bg_ui_card_on else R.drawable.bg_ui_card)
     }
 
     private fun showProblem(text: Int?) {
@@ -458,7 +448,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         friends.forEach { friend ->
             val loc = friend.location?.takeIf { FriendsText.isFresh(it.updatedAtMs, now) }
             val line = row(b.friendsList, friend.nickname, FriendsText.friendStatus(friend, now),
-                loc?.let { { host.showOnMap(it.lat, it.lon); showSheet(friend) } })
+                loc?.let { { host.routeToFriend(friend) } })
             line.addTextButton(R.string.friends_unfriend, R.color.text_secondary) { confirmUnfriend(friend) }
         }
     }
@@ -620,13 +610,14 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         store.wipe()
         account = null
         share = ShareState()
+        pendingShare = false
         friends = emptyList()
         requests = FriendRequests(emptyList(), emptyList())
         problem = null
         sending = false
-        sheet?.dismiss()
         host.layers()?.dropFriends()
         render()
+        onActiveChanged(false)
     }
 
     private fun hideKeyboard(view: View) {
@@ -639,6 +630,5 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
 
     private companion object {
         const val STALE_FIX_MS = 2 * 60_000L
-        val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }

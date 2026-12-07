@@ -68,7 +68,7 @@
 
         <TextView
             style="@style/CampusShade.SectionCaps"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="10dp"
             android:text="@string/sensors_collect" />
 
         <!-- 폰으로 센서 수집(BLE): BleCollectToggle로 켜고 끄며 켜지면 남색 테두리.
@@ -78,7 +78,7 @@
             style="@style/CampusShade.UiCard"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingVertical="14dp"
+            android:paddingVertical="8dp"
             android:paddingEnd="10dp">
 
             <LinearLayout
@@ -111,6 +111,7 @@
             android:id="@+id/bleCollectNote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:layout_marginTop="8dp"
             android:paddingHorizontal="20dp"
             android:textColor="@color/ui_sub"
@@ -120,6 +121,7 @@
             android:id="@+id/bleDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:visibility="gone"
             android:layout_marginTop="4dp"
             android:paddingHorizontal="20dp"
             android:textColor="@color/ui_sub"
@@ -129,6 +131,7 @@
         <TextView
             android:id="@+id/nearbyTitle"
             style="@style/CampusShade.SectionCaps"
+            android:layout_marginTop="14dp"
             android:text="@string/sensors_nearby" />
 
         <LinearLayout style="@style/CampusShade.UiCard">
@@ -145,6 +148,7 @@
 
         <TextView
             style="@style/CampusShade.SectionCaps"
+            android:layout_marginTop="14dp"
             android:text="@string/sensors_sources" />
 
         <!-- 지도·데이터 출처 전체. 지도 화면의 ⓘ도 같은 문구를 띄운다. -->

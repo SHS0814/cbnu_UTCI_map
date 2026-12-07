@@ -71,9 +71,12 @@ object FriendsJson {
         return FriendRequests(list("incoming"), list("outgoing"))
     }
 
-    /** Body of PUT /api/friends/location. */
-    fun locationBody(lat: Double, lon: Double, accuracyM: Double, shareMinutes: Int): String = JSONObject()
-        .put("lat", lat).put("lon", lon).put("accuracy_m", accuracyM).put("share_minutes", shareMinutes)
+    /**
+     * Body of PUT /api/friends/location. No share_minutes: the share has no
+     * fixed end and the server drops it 10 minutes after the last PUT.
+     */
+    fun locationBody(lat: Double, lon: Double, accuracyM: Double): String = JSONObject()
+        .put("lat", lat).put("lon", lon).put("accuracy_m", accuracyM)
         .toString()
 
     /**
@@ -101,7 +104,6 @@ object FriendsText {
     /** The server forgets a position 10 minutes after its last update. */
     const val FRESH_MS = 10 * 60_000L
     const val NICKNAME_MAX = 20
-    val SHARE_CHOICES = listOf(30, 60, 180)
 
     fun isFresh(updatedAtMs: Long, nowMs: Long): Boolean = nowMs - updatedAtMs <= FRESH_MS
 
@@ -114,26 +116,6 @@ object FriendsText {
             minutes < 24 * 60 -> "${minutes / 60}시간 전"
             else -> "${minutes / (24 * 60)}일 전"
         }
-    }
-
-    /** "30분", "1시간", "3시간" for the duration buttons. */
-    fun duration(minutes: Int): String = when {
-        minutes % 60 == 0 -> "${minutes / 60}시간"
-        minutes > 60 -> "${minutes / 60}시간 ${minutes % 60}분"
-        else -> "${minutes}분"
-    }
-
-    /** What is left of a share: "1시간 5분 남음", "25분 남음", "1분 남음" (rounded up), or null once over. */
-    fun remaining(untilMs: Long, nowMs: Long): String? {
-        val left = untilMs - nowMs
-        if (left <= 0) return null
-        val minutes = ((left + 59_999) / 60_000L).toInt()
-        val text = if (minutes >= 60) {
-            if (minutes % 60 == 0) "${minutes / 60}시간" else "${minutes / 60}시간 ${minutes % 60}분"
-        } else {
-            "${minutes}분"
-        }
-        return "$text 남음"
     }
 
     /** A friend's line in the list. */
@@ -154,25 +136,20 @@ object FriendsText {
 }
 
 /**
- * My own sharing: off, or on until [untilMs] with [minutes] as chosen. Sends
- * only while the app is in the foreground, at most every [SEND_INTERVAL_MS].
+ * My own sharing, an on/off switch with no end time: while [on], sends only
+ * while the app is in the foreground, at most every [SEND_INTERVAL_MS]. Only
+ * [on] is kept across restarts; [lastSentMs] is not, so coming back sends at once.
  */
-data class ShareState(val minutes: Int? = null, val untilMs: Long? = null, val lastSentMs: Long? = null) {
-    fun isOn(nowMs: Long): Boolean = untilMs != null && nowMs < untilMs
-
-    fun start(minutes: Int, nowMs: Long): ShareState = ShareState(minutes, nowMs + minutes * 60_000L, null)
+data class ShareState(val on: Boolean = false, val lastSentMs: Long? = null) {
+    fun start(): ShareState = ShareState(on = true)
 
     fun stop(): ShareState = ShareState()
 
-    /** Past its end: off. */
-    fun expire(nowMs: Long): ShareState = if (untilMs != null && !isOn(nowMs)) stop() else this
-
     fun shouldSend(nowMs: Long, foreground: Boolean): Boolean =
-        foreground && isOn(nowMs) && (lastSentMs == null || nowMs - lastSentMs >= SEND_INTERVAL_MS)
+        foreground && on && (lastSentMs == null || nowMs - lastSentMs >= SEND_INTERVAL_MS)
 
-    /** A position went out. The share never ends later than chosen here, whatever the server says. */
-    fun sent(nowMs: Long, serverUntilMs: Long?): ShareState =
-        copy(lastSentMs = nowMs, untilMs = listOfNotNull(untilMs, serverUntilMs).minOrNull())
+    /** A position went out (or was refused for now): the next one waits [SEND_INTERVAL_MS]. */
+    fun sent(nowMs: Long): ShareState = copy(lastSentMs = nowMs)
 
     companion object {
         const val SEND_INTERVAL_MS = 30_000L
@@ -194,7 +171,7 @@ object FriendPolling {
 /** What the 친구 tab shows. */
 enum class FriendScreenMode { INTRO, READY }
 
-/** What the "내 위치 공유" button does before sharing: consent once, then permission if needed, then start. */
+/** What turning the "내 위치 공유" switch on does before sharing: consent once, then permission if needed, then start. */
 enum class ShareStep { ASK_CONSENT, ASK_PERMISSION, START }
 
 object ShareFlow {

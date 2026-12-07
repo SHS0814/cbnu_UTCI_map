@@ -21,6 +21,7 @@ import kr.ac.cbnu.campusshade.RouteSheetState
 import kr.ac.cbnu.campusshade.RouteStyle
 import kr.ac.cbnu.campusshade.RouteSummary
 import kr.ac.cbnu.campusshade.SheetSpot
+import kr.ac.cbnu.campusshade.UtciPalette
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
 import kr.ac.cbnu.campusshade.databinding.ItemRouteOptionBinding
 
@@ -261,17 +262,35 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
                 card.routeOptionBadge.visibility = if (route.kind == result.recommended) View.VISIBLE else View.GONE
                 card.routeOptionMinutes.text = RoutePlan.minutes(route)
                 card.routeOptionDistance.text = RoutePlan.distance(route.lengthM)
+                // 체감온도(경로 평균)를 보여 준다. 서버가 주지 않으면 예전처럼 햇빛/그늘 시간.
+                val felt = !route.meanUtci.isNaN()
                 val metric = RoutePlan.metric(route, shortest)
-                val label = if (metric.shade) "그늘" else "햇빛"
-                val dotColor = if (metric.shade) RouteColors.SHADE_TEXT else RouteColors.SUN
+                val label: String
+                val value: String
+                val dotColor: Int
+                val diff: String?
+                val diffColor: Int
+                if (felt) {
+                    label = "체감"
+                    value = RoutePlan.feltText(route.meanUtci)
+                    dotColor = UtciPalette.colorFor(route.meanUtci)
+                    val d = RoutePlan.feltDiff(route, shortest)
+                    diff = RoutePlan.feltDiffText(d)
+                    diffColor = if ((d ?: 0.0) < 0) RouteColors.COLD else RouteColors.HEAT
+                } else {
+                    label = if (metric.shade) "그늘" else "햇빛"
+                    value = RoutePlan.metricMinutes(metric.minutes)
+                    dotColor = if (metric.shade) RouteColors.SHADE_TEXT else RouteColors.SUN
+                    diff = RoutePlan.diffText(metric.diffMinutes)
+                    diffColor = dotColor
+                }
                 card.routeOptionMetric.text = SpannableStringBuilder().apply {
                     append("●", ForegroundColorSpan(dotColor), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    append(" $label ${RoutePlan.metricMinutes(metric.minutes)}")
+                    append(" $label $value")
                 }
-                val diff = RoutePlan.diffText(metric.diffMinutes)
                 card.routeOptionDiff.visibility = if (diff == null) View.GONE else View.VISIBLE
                 card.routeOptionDiff.text = diff
-                card.routeOptionDiff.setTextColor(dotColor)
+                card.routeOptionDiff.setTextColor(diffColor)
                 card.routeOptionBar.setParts(RoutePlan.bar(route))
                 card.routeOptionCard.setCardBackgroundColor(if (isSelected) 0xFFFFFFFF.toInt() else 0xFFF3F4F6.toInt())
                 card.routeOptionCard.strokeColor = lineColor
@@ -282,7 +301,7 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
                     if (route.kind == result.recommended) "추천" else null,
                     "${RoutePlan.minutes(route)}분",
                     RoutePlan.distance(route.lengthM),
-                    "$label ${RoutePlan.metricMinutes(metric.minutes)}",
+                    "$label $value",
                     diff?.let { "최단보다 $it" },
                     if (isSelected) "선택됨" else null,
                 ).joinToString(", ")
@@ -390,14 +409,15 @@ class RouteSheet(private val activity: AppCompatActivity, binding: ActivityMainB
         sheet.routeSheetStatus.text = shown
     }
 
-    // 접힌 시트의 요약: 고른 경로의 색 점, 이름, "11분 · 788 m · 햇빛 3.2분", 막대
+    // 접힌 시트의 요약: 고른 경로의 색 점, 이름, "11분 · 788 m · 체감 40.4°", 막대
     private fun showPeekSummary(route: RouteOption?) {
         hasRoutes = route != null
         if (route != null) {
             val name = RoutePlan.name(route.kind, route.mode)
             sheet.routePeekDot.backgroundTintList = ColorStateList.valueOf(RouteStyle.colorOf(route.kind, route.mode))
             sheet.routePeekName.text = name
-            val numbers = "${RoutePlan.minutes(route)}분 · ${RoutePlan.distance(route.lengthM)}"
+            val felt = if (route.meanUtci.isNaN()) "" else " · 체감 ${RoutePlan.feltText(route.meanUtci)}"
+            val numbers = "${RoutePlan.minutes(route)}분 · ${RoutePlan.distance(route.lengthM)}$felt"
             sheet.routePeekNumbers.text = numbers
             sheet.routePeekBar.setParts(RoutePlan.bar(route))
             sheet.routePeek.contentDescription = "$name, $numbers. 눌러서 경로 목록 펼치기"

@@ -21,6 +21,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import kr.ac.cbnu.campusshade.ble.BleCollectToggle
 import kr.ac.cbnu.campusshade.databinding.ActivityMainBinding
+import kr.ac.cbnu.campusshade.friends.Friend
+import kr.ac.cbnu.campusshade.friends.FriendFollow
 import kr.ac.cbnu.campusshade.friends.FriendsFeature
 import kr.ac.cbnu.campusshade.map.MapLayers
 import kr.ac.cbnu.campusshade.map.PinDragger
@@ -148,6 +150,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // 길찾기: 출발지·도착지(검색한 건물 또는 지도에서 길게 누른 곳)
+    private var pinDragger: PinDragger? = null
     private var routeStart: Place? = null
     private var routeEnd: Place? = null
     // 경로 시트 제목에서 이름을 눌러 지도에서 고르는 중인 끝 (다음 지도 탭이 정한다)
@@ -228,6 +231,8 @@ class MainActivity : AppCompatActivity() {
         timetable = TimetableScreen(this, binding.timetableScreen) { nextClass.reload() }
         sensorScreen = SensorScreen(this, binding.sensorScreen, settings, bleToggle) { site -> showSensorOnMap(site) }
         friends = FriendsFeature(this, friendsHost)
+        friends.mapVisible = settings.friendsOnMap
+        friends.onActiveChanged = { mapSettings.setFriendsAvailable(it) }
         tabs.onTabChanged = { tab ->
             when (tab) {
                 MainTab.TIMETABLE -> timetable.onShown()
@@ -318,6 +323,14 @@ class MainActivity : AppCompatActivity() {
                 if (showSensors) refreshLiveSensors()
             }
         }
+        mapSettings.onFriendsPicked = {
+            if (it != friends.mapVisible) {
+                settings.friendsOnMap = it
+                friends.mapVisible = it
+                mapSettings.showFriends(it)
+            }
+        }
+        mapSettings.showFriends(friends.mapVisible)
 
         binding.compassButton.setOnClickListener {
             map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 400)
@@ -513,7 +526,8 @@ class MainActivity : AppCompatActivity() {
             MapTapAction.CLOSE_SEARCH_RESULTS -> search.hideResults()
             MapTapAction.CLOSE_SELECTION -> search.hideSelection()
             MapTapAction.OPEN_SENSOR -> sensorSheet.show(sensor ?: return true)
-            MapTapAction.OPEN_FRIEND -> friends.showSheet(friend ?: return true)
+            MapTapAction.ROUTE_TO_FRIEND -> routeToFriend(friend ?: return true)
+            MapTapAction.PICK_FRIEND -> routeToFriend(friend ?: return true)
             MapTapAction.SELECT_ROUTE -> selectRoute(routeKind ?: return true)
             MapTapAction.SELECT_BUILDING -> search.select(building ?: return true, moveCamera = false)
             MapTapAction.SELECT_BUILDING_AND_SHOW_UI -> {
@@ -550,7 +564,7 @@ class MainActivity : AppCompatActivity() {
     // ---- 출발·도착 핀 끌기 ----
 
     private fun configurePinDragging(mapLibreMap: MapLibreMap) {
-        PinDragger(binding.mapView, mapLibreMap, object : PinDragger.Pins {
+        pinDragger = PinDragger(binding.mapView, mapLibreMap, object : PinDragger.Pins {
             override fun place(role: String): Place? = if (role == "start") routeStart else routeEnd
 
             override fun move(role: String, place: Place?) {
@@ -559,7 +573,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun drop(role: String, screen: PointF) = finishPinDrag(role, screen)
-        }).attach()
+        }).also { it.attach() }
     }
 
     // 놓은 자리가 건물이면 그 이름을, 아니면 "지도에서 고른 곳"으로 부르고 경로를 다시 구한다.
@@ -608,15 +622,51 @@ class MainActivity : AppCompatActivity() {
         override fun map(): MapLibreMap? = map
         override fun layers(): MapLayers? = layers
         override fun showScreen(root: View) { tabs.friendsScreen = root }
-        override fun showOnMap(lat: Double, lon: Double) {
+        override fun routeToFriend(friend: Friend) {
             tabs.select(MainTab.MAP)
-            immersive.show()
-            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), SELECTED_ZOOM), 700)
+            this@MainActivity.routeToFriend(friend)
         }
-        // 다음 수업 카드와 같은 길: 내 위치에서 친구가 있는 곳까지 (위치를 모르면 출발지를 고르게 한다).
-        override fun routeTo(name: String, lat: Double, lon: Double) {
-            tabs.select(MainTab.MAP)
-            routeToClass(Place(name, LatLng(lat, lon)))
+        override fun onFriendsUpdated(friends: List<Friend>) = followFriends(friends)
+    }
+
+    // 친구 네모를 누르면 곧장 그 친구가 도착지 (출발은 내 위치, 모르면 고르게 한다).
+    // 지도에서 고르는 중이면 고르던 쪽(출발지·도착지)이 그 친구가 된다. 그 끝은 친구를 따라 움직인다.
+    private fun routeToFriend(friend: Friend) {
+        val loc = friend.location ?: return
+        val place = Place(friend.nickname, LatLng(loc.lat, loc.lon), friendId = friend.userId)
+        when (pickRole) {
+            RouteRole.START -> { routeStart = place; search.hideResults(); search.hideSelection(); onRouteEndsChanged() }
+            RouteRole.END -> { routeEnd = place; search.hideResults(); search.hideSelection(); onRouteEndsChanged() }
+            null -> routeToClass(place)
+        }
+    }
+
+    /**
+     * A friends poll came back: an end set on a friend (Place.friendId) moves
+     * to their new spot when they moved more than FriendFollow.MIN_MOVE_M, and
+     * the route is asked again (while navigating, from where I am now). A friend
+     * who left or stopped sharing leaves the end where it was.
+     */
+    private fun followFriends(list: List<Friend>) {
+        // 핀을 끄는 중에는 손가락 밑의 핀을 옮기지 않는다 (다음 갱신 때 다시 본다; 놓으면 따라가기는 끝난다).
+        if (pinDragger?.isDragging == true) return
+        val now = System.currentTimeMillis()
+        fun moved(place: Place?): Place? {
+            val id = place?.friendId ?: return null
+            val loc = FriendFollow.nextPoint(id, place.point.latitude, place.point.longitude, list, now) ?: return null
+            val name = list.firstOrNull { it.userId == id }?.nickname ?: place.name
+            return place.copy(name = name, point = LatLng(loc.lat, loc.lon))
+        }
+        val start = moved(routeStart)
+        val end = moved(routeEnd)
+        if (start == null && end == null) return
+        start?.let { routeStart = it }
+        end?.let { routeEnd = it }
+        showRouteEnds()
+        when {
+            routeStart == null || routeEnd == null -> Unit
+            navigating -> if (!navArrived) reroute()
+            else -> requestRoute(following = true)
         }
     }
 
@@ -940,11 +990,12 @@ class MainActivity : AppCompatActivity() {
         requestRoute()
     }
 
-    private fun requestRoute() {
+    /** [following]: a followed friend moved; the sheet and camera stay as they are (no loading, no refit). */
+    private fun requestRoute(following: Boolean = false) {
         val start = routeStart ?: return
         val end = routeEnd ?: return
         if (mapStyle == null) return
-        if (!navigating) routeSheet.showLoading(start.name, end.name)
+        if (!navigating && !following) routeSheet.showLoading(start.name, end.name)
         val url = api.url("api/route")
             .addQueryParameter("from_lat", start.point.latitude.toString())
             .addQueryParameter("from_lon", start.point.longitude.toString())
@@ -960,6 +1011,8 @@ class MainActivity : AppCompatActivity() {
                 if (navigating) {
                     // 안내 중에는 지금 경로로 계속 가고, 배너에서 다시 찾게 한다.
                     showNavMessage(getString(R.string.nav_reroute_failed), reroute = true)
+                } else if (following && routeResult != null) {
+                    Unit // 친구가 움직여 다시 구한 경로가 실패하면 앞 경로를 그대로 둔다.
                 } else {
                     clearRouteLines()
                     routeSheet.showError(start.name, end.name, code)
@@ -971,7 +1024,7 @@ class MainActivity : AppCompatActivity() {
                 onNavRouteFound(result, start to end)
                 return@fetchJson
             }
-            val sameEnds = routedEnds == (start to end) && routeResult != null
+            val sameEnds = (following || routedEnds == (start to end)) && routeResult != null
             val spot = routeSheet.spot
             // 시각만 바꿔 다시 구했으면 고른 경로를 그대로 둔다.
             val keep = selectedRoute?.takeIf { sameEnds && result.route(it) != null }

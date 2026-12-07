@@ -6,8 +6,8 @@ import org.junit.Test
 class BleStatusTextTest {
     private val on = BleStatus(opensrcUpload = BleStatus.OpensrcUpload.ON)
 
-    @Test fun offExplainsWhatTurningOnDoes() {
-        assertEquals("켜면 앱을 열어 둔 동안 주변 캠퍼스 센서 값을 받아 서버에 올려요.", BleStatusText.describe(BleStatus()))
+    @Test fun offShowsNoLine() {
+        assertEquals("", BleStatusText.describe(BleStatus()))
     }
 
     @Test fun scanningCountsSensorsAndUploads() {

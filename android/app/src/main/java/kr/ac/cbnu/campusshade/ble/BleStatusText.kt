@@ -7,7 +7,7 @@ package kr.ac.cbnu.campusshade.ble
 object BleStatusText {
     fun describe(status: BleStatus): String {
         val main = when (status.state) {
-            BleStatus.State.OFF -> return "켜면 앱을 열어 둔 동안 주변 캠퍼스 센서 값을 받아 서버에 올려요."
+            BleStatus.State.OFF -> return ""
             BleStatus.State.UNSUPPORTED -> "이 기기는 블루투스 LE를 지원하지 않아요"
             BleStatus.State.NEEDS_PERMISSION -> "블루투스 권한이 필요해요"
             BleStatus.State.BLUETOOTH_OFF -> "블루투스가 꺼져 있어요"

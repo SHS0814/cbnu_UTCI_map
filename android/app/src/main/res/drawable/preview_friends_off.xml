@@ -1,0 +1,13 @@
+<!-- 지도 설정 미리보기: 친구 위치 숨김 (흐린 점에 사선) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="56dp"
+    android:viewportWidth="80"
+    android:viewportHeight="56">
+    <path android:fillColor="#E7ECE4" android:pathData="M0,0h80v56h-80z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M0,41L80,29L80,35L0,47Z" />
+    <path android:strokeColor="#B0B6BD" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M33,38H47" />
+    <path android:fillColor="#B0B6BD" android:pathData="M40,26m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M24,46L56,10" />
+    <path android:strokeColor="#5F6368" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M24,46L56,10" />
+</vector>

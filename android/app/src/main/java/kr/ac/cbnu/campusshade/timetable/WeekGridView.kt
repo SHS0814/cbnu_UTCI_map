@@ -43,8 +43,8 @@ class WeekGridView @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
     private val todayPaint = TextPaint(labelPaint).apply { color = ContextCompat.getColor(context, R.color.brand); isFakeBoldText = true }
     private val blockPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 14 * sp; isFakeBoldText = true }
-    private val placePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 255, 255, 255); textSize = 12.5f * sp }
+    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 10 * sp; isFakeBoldText = true }
+    private val placePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 255, 255, 255); textSize = 9 * sp }
     private val blocks = mutableListOf<Pair<RectF, Entry>>()
 
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {

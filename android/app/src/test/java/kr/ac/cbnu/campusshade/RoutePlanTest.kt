@@ -66,6 +66,21 @@ class RoutePlanTest {
         assertEquals("그늘 +3.0분", RoutePlan.bubbleText(shady, hotShortest))
     }
 
+    @Test fun feltTemperatureAgainstTheShortest() {
+        val shortest = route("shortest", mode = "heat").copy(meanUtci = 43.1)
+        val shady = route("coolest", mode = "heat").copy(meanUtci = 40.4)
+        assertEquals("40.4°", RoutePlan.feltText(40.4))
+        assertEquals(-2.7, RoutePlan.feltDiff(shady, shortest)!!, 1e-9)
+        assertNull(RoutePlan.feltDiff(shortest, shortest))
+        assertEquals("−2.7°", RoutePlan.feltDiffText(-2.7))
+        assertEquals("+5.3°", RoutePlan.feltDiffText(5.3))
+        assertNull(RoutePlan.feltDiffText(0.01))
+        assertEquals("체감 −2.7°", RoutePlan.bubbleText(shady, shortest))
+        assertNull(RoutePlan.bubbleText(shortest, shortest))
+        // Without the shortest's felt temperature there is no difference to show.
+        assertNull(RoutePlan.feltDiff(shady, route("shortest")))
+    }
+
     @Test fun barWithoutExposureIsSunThenShade() {
         val bar = RoutePlan.bar(route("shortest"))
         assertEquals(listOf(BarPart.SUN, BarPart.SHADE), bar.map { it.first })

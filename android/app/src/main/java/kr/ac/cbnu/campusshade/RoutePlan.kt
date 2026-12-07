@@ -33,6 +33,8 @@ data class RouteOption(
     val coordinates: List<LngLat>,
     /** Null when the server does not send it yet. */
     val exposure: List<Exposure>? = null,
+    /** Length-weighted mean felt temperature (UTCI, °C); NaN when the server leaves it out. */
+    val meanUtci: Double = Double.NaN,
 )
 
 /** What a stretch of the route bar shows. */
@@ -96,8 +98,28 @@ object RoutePlan {
         return "%+.1f분".format(Locale.ROOT, diff).replace("-", "−")
     }
 
-    /** The map bubble over the chosen route: "햇빛 +0.7분"; null without a difference. */
+    /** "40.4°". */
+    fun feltText(utci: Double): String = "%.1f°".format(Locale.ROOT, utci)
+
+    /** Mean felt temperature minus the shortest route's; null for the shortest itself or when either is missing. */
+    fun feltDiff(route: RouteOption, shortest: RouteOption?): Double? {
+        if (shortest == null || route.kind == SHORTEST) return null
+        if (route.meanUtci.isNaN() || shortest.meanUtci.isNaN()) return null
+        return route.meanUtci - shortest.meanUtci
+    }
+
+    /** "−2.7°" / "+5.3°"; null when there is nothing worth showing. */
+    fun feltDiffText(diff: Double?): String? {
+        if (diff == null || abs(diff) < 0.05) return null
+        return "%+.1f°".format(Locale.ROOT, diff).replace("-", "−")
+    }
+
+    /**
+     * The map bubble over the chosen route: "체감 −2.7°", or without the felt
+     * temperature "햇빛 +0.7분"; null without a difference.
+     */
     fun bubbleText(route: RouteOption, shortest: RouteOption?): String? {
+        if (!route.meanUtci.isNaN()) return feltDiffText(feltDiff(route, shortest))?.let { "체감 $it" }
         val metric = metric(route, shortest)
         val diff = diffText(metric.diffMinutes) ?: return null
         return (if (metric.shade) "그늘 " else "햇빛 ") + diff
