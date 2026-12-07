@@ -58,7 +58,7 @@ class FriendLayer(private val style: Style, density: Float) {
                 textHaloColor(Color.WHITE),
                 textHaloWidth(1.5f),
                 textAnchor(Property.TEXT_ANCHOR_TOP),
-                textOffset(arrayOf(0f, 0.9f)),
+                textOffset(arrayOf(0f, 0.5f)),
             )
         )
     }
@@ -95,9 +95,9 @@ class FriendLayer(private val style: Style, density: Float) {
     }
 
     private companion object {
-        const val SIDE_DP = 14f
-        const val CORNER_DP = 3f
-        const val BORDER_DP = 2.5f
+        const val SIDE_DP = 7f
+        const val CORNER_DP = 1.5f
+        const val BORDER_DP = 1.5f
 
         /** A [SIDE_DP] teal square (corners [CORNER_DP]) with a [BORDER_DP] white border around it, in device pixels. */
         fun squareIcon(density: Float): Bitmap {
