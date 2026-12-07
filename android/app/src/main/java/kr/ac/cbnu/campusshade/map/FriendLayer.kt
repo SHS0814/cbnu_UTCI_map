@@ -1,20 +1,23 @@
 package kr.ac.cbnu.campusshade.map
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.RectF
+import android.util.DisplayMetrics
 import kr.ac.cbnu.campusshade.MapStyle
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.get
-import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.Layer
 import org.maplibre.android.style.layers.Property
-import org.maplibre.android.style.layers.PropertyFactory.circleColor
-import org.maplibre.android.style.layers.PropertyFactory.circlePitchAlignment
-import org.maplibre.android.style.layers.PropertyFactory.circleRadius
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconPitchAlignment
+import org.maplibre.android.style.layers.PropertyFactory.iconRotationAlignment
 import org.maplibre.android.style.layers.PropertyFactory.textAnchor
 import org.maplibre.android.style.layers.PropertyFactory.textColor
 import org.maplibre.android.style.layers.PropertyFactory.textField
@@ -27,20 +30,23 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
 /**
- * Friends sharing their location (friends/): teal dots with a white ring and
- * the nickname under them, over the sensors and under the route pins. Added
- * only once a friend shares (MapLayers.friendLayer) and removed with the ID.
+ * Friends sharing their location (friends/): small teal rounded squares with
+ * a white border and the nickname under them, over the sensors and under the
+ * route pins. Added only once a friend shares (MapLayers.friendLayer) and
+ * removed with the ID. The square faces the screen (viewport aligned) so it
+ * stays a crisp square in 3D.
  */
-class FriendLayer(private val style: Style) {
+class FriendLayer(private val style: Style, density: Float) {
     init {
+        style.addImage(MapStyle.FRIEND_IMAGE, squareIcon(density))
         style.addSource(GeoJsonSource(MapStyle.FRIEND_SOURCE, EMPTY_FEATURE_COLLECTION))
         addUnderPins(
-            CircleLayer(MapStyle.FRIEND_LAYER, MapStyle.FRIEND_SOURCE).withProperties(
-                circleRadius(7f),
-                circleColor(MapStyle.friendColor),
-                circleStrokeColor(Color.WHITE),
-                circleStrokeWidth(2.5f),
-                circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP),
+            SymbolLayer(MapStyle.FRIEND_LAYER, MapStyle.FRIEND_SOURCE).withProperties(
+                iconImage(MapStyle.FRIEND_IMAGE),
+                iconAllowOverlap(true),
+                iconIgnorePlacement(true),
+                iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
+                iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_VIEWPORT),
             )
         )
         addUnderPins(
@@ -73,7 +79,7 @@ class FriendLayer(private val style: Style) {
         style.getSourceAs<GeoJsonSource>(MapStyle.FRIEND_SOURCE)?.setGeoJson(geoJson)
     }
 
-    /** The user_id of the friend dot within [slop] px of [screen], if any. */
+    /** The user_id of the friend square within [slop] px of [screen], if any. */
     fun friendAt(map: MapLibreMap, screen: PointF, slop: Float): String? {
         val box = RectF(screen.x - slop, screen.y - slop, screen.x + slop, screen.y + slop)
         return map.queryRenderedFeatures(box, MapStyle.FRIEND_LAYER).firstNotNullOfOrNull {
@@ -85,5 +91,31 @@ class FriendLayer(private val style: Style) {
         style.removeLayer(MapStyle.FRIEND_LABEL_LAYER)
         style.removeLayer(MapStyle.FRIEND_LAYER)
         style.removeSource(MapStyle.FRIEND_SOURCE)
+        style.removeImage(MapStyle.FRIEND_IMAGE)
+    }
+
+    private companion object {
+        const val SIDE_DP = 14f
+        const val CORNER_DP = 3f
+        const val BORDER_DP = 2.5f
+
+        /** A [SIDE_DP] teal square (corners [CORNER_DP]) with a [BORDER_DP] white border around it, in device pixels. */
+        fun squareIcon(density: Float): Bitmap {
+            val border = BORDER_DP * density
+            val side = SIDE_DP * density
+            val corner = CORNER_DP * density
+            val size = kotlin.math.ceil(side + border * 2).toInt()
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            bitmap.density = (density * DisplayMetrics.DENSITY_DEFAULT).toInt()
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            val outer = RectF(0f, 0f, size.toFloat(), size.toFloat())
+            paint.color = Color.WHITE
+            canvas.drawRoundRect(outer, corner + border, corner + border, paint)
+            val inner = RectF(outer.left + border, outer.top + border, outer.right - border, outer.bottom - border)
+            paint.color = MapStyle.friendColor
+            canvas.drawRoundRect(inner, corner, corner, paint)
+            return bitmap
+        }
     }
 }

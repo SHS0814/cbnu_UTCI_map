@@ -3,7 +3,7 @@ package kr.ac.cbnu.campusshade
 import kr.ac.cbnu.campusshade.MapTapAction.CLOSE_SEARCH_RESULTS
 import kr.ac.cbnu.campusshade.MapTapAction.CLOSE_SELECTION
 import kr.ac.cbnu.campusshade.MapTapAction.HIDE_UI
-import kr.ac.cbnu.campusshade.MapTapAction.OPEN_FRIEND
+import kr.ac.cbnu.campusshade.MapTapAction.ROUTE_TO_FRIEND
 import kr.ac.cbnu.campusshade.MapTapAction.OPEN_SENSOR
 import kr.ac.cbnu.campusshade.MapTapAction.PICK_ROUTE_END
 import kr.ac.cbnu.campusshade.MapTapAction.SELECT_BUILDING
@@ -59,14 +59,14 @@ class ImmersiveTest {
         assertEquals(SELECT_ROUTE, tap(selection = true, target = TapTarget.ROUTE))
     }
 
-    @Test fun aFriendDotOpensItsSheetLikeASensor() {
-        assertEquals(OPEN_FRIEND, tap(target = TapTarget.FRIEND))
-        assertEquals(OPEN_FRIEND, tap(hidden = true, target = TapTarget.FRIEND))
-        assertEquals(OPEN_FRIEND, tap(selection = true, target = TapTarget.FRIEND))
+    @Test fun aFriendSquareRoutesToThatFriend() {
+        assertEquals(ROUTE_TO_FRIEND, tap(target = TapTarget.FRIEND))
+        assertEquals(ROUTE_TO_FRIEND, tap(hidden = true, target = TapTarget.FRIEND))
+        assertEquals(ROUTE_TO_FRIEND, tap(selection = true, target = TapTarget.FRIEND))
         assertEquals(CLOSE_SEARCH_RESULTS, tap(results = true, target = TapTarget.FRIEND))
-        // Not while navigating: the sheet would offer a new route.
+        // Not while navigating: the route being walked stays.
         assertNull(Immersive.onMapTap(false, false, false, TapTarget.FRIEND, navigating = true))
-        assertEquals(PICK_ROUTE_END, Immersive.onMapTap(false, false, false, TapTarget.FRIEND, picking = true))
+        assertEquals(MapTapAction.PICK_FRIEND, Immersive.onMapTap(false, false, false, TapTarget.FRIEND, picking = true))
     }
 
     @Test fun navigatingNeverToggles() {
@@ -82,10 +82,12 @@ class ImmersiveTest {
         fun pick(target: TapTarget, hidden: Boolean = false, results: Boolean = false, selection: Boolean = false) =
             Immersive.onMapTap(hidden, results, selection, target, picking = true)
         TapTarget.values().forEach { target ->
-            assertEquals(PICK_ROUTE_END, pick(target))
+            // A friend's square sets the picked end to that friend; anything else to the tapped spot.
+            val expected = if (target == TapTarget.FRIEND) MapTapAction.PICK_FRIEND else PICK_ROUTE_END
+            assertEquals(expected, pick(target))
             // A sensor dot does not open its sheet, and open panels or the hidden UI don't get in the way.
-            assertEquals(PICK_ROUTE_END, pick(target, results = true, selection = true))
-            assertEquals(PICK_ROUTE_END, pick(target, hidden = true))
+            assertEquals(expected, pick(target, results = true, selection = true))
+            assertEquals(expected, pick(target, hidden = true))
         }
         // Never while navigating.
         assertNull(Immersive.onMapTap(false, false, false, TapTarget.EMPTY, navigating = true, picking = true))

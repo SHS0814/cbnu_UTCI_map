@@ -10,10 +10,11 @@ import org.maplibre.android.maps.Style
  * felt-temperature heatmap is added on its first response, under the shadows
  * and over the photos. Wind arrows sit just over the buildings; routes and the
  * sensors are drawn over the labels, and the route pins over everything.
- * Friends' dots (opt-in, friends/) are added only once a friend shares,
+ * Friends' squares (opt-in, friends/) are added only once a friend shares,
  * under the route pins.
  */
 class MapLayers(private val style: Style, context: Context) {
+    private val density = context.resources.displayMetrics.density
     val satellite = SatelliteLayer(style)
     val shadows = ShadowLayer(style)
     val buildings = BuildingLayer(style)
@@ -22,7 +23,7 @@ class MapLayers(private val style: Style, context: Context) {
     val routes = RouteLayer(style, context)
     val sensors = SensorLayer(style)
 
-    /** Friend dots; null until [friendLayer] is first called (never for users who never opt in). */
+    /** Friend squares; null until [friendLayer] is first called (never for users who never opt in). */
     var friends: FriendLayer? = null
         private set
 
@@ -31,7 +32,7 @@ class MapLayers(private val style: Style, context: Context) {
         routes.addPinLayer()
     }
 
-    fun friendLayer(): FriendLayer = friends ?: FriendLayer(style).also { friends = it }
+    fun friendLayer(): FriendLayer = friends ?: FriendLayer(style, density).also { friends = it }
 
     fun dropFriends() {
         friends?.remove()

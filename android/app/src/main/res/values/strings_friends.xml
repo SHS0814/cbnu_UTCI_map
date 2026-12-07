@@ -66,8 +66,5 @@
     <string name="friends_unavailable">지금은 서버에서 친구 기능을 쓸 수 없어요.</string>
     <string name="friends_network_error">서버에 연결하지 못했어요.</string>
     <string name="friends_rate_limited">요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.</string>
-    <string name="friends_route_here">여기까지 길찾기</string>
     <string name="friends_show_on_map">지도에서 보기</string>
-    <string name="friends_sheet_updated">%1$s 위치 · 오차 약 %2$d m</string>
-    <string name="friends_sheet_note">친구가 공유한 마지막 위치예요.</string>
 </resources>

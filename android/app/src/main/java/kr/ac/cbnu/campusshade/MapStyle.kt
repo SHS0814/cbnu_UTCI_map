@@ -61,9 +61,10 @@ object MapStyle {
     /** A sensor label whose live value is an old one (fresh=false). */
     val sensorStaleColor: Int = Color.rgb(154, 160, 166)
     const val SENSOR_RADIUS = 7f
-    // 친구 위치(선택 기능, friends/): 센서 남색·경로 색·출발 초록과 다른 짙은 청록 점 + 흰 테두리
+    // 친구 위치(선택 기능, friends/): 센서 남색·경로 색·출발 초록과 다른 짙은 청록 작은 네모 + 흰 테두리
     const val FRIEND_SOURCE = "friends"
-    const val FRIEND_LAYER = "friends-circle"
+    const val FRIEND_LAYER = "friends-square"
+    const val FRIEND_IMAGE = "friend-square"
     const val FRIEND_LABEL_LAYER = "friends-label"
     val friendColor: Int = Color.rgb(15, 118, 110)
     const val SENSOR_STROKE_WIDTH = 2f

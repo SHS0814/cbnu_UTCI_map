@@ -22,12 +22,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import kr.ac.cbnu.campusshade.MainTab
 import kr.ac.cbnu.campusshade.R
 import kr.ac.cbnu.campusshade.databinding.ScreenFriendsBinding
-import kr.ac.cbnu.campusshade.databinding.SheetFriendBinding
 import kr.ac.cbnu.campusshade.map.MapLayers
 import org.json.JSONObject
 import org.maplibre.android.maps.MapLibreMap
@@ -54,17 +52,16 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         fun map(): MapLibreMap?
         fun layers(): MapLayers?
         fun showScreen(root: View)
-        /** Go to the map tab and centre on this point. */
-        fun showOnMap(lat: Double, lon: Double)
-        /** Route from where I am to this point, through the route sheet. */
-        fun routeTo(name: String, lat: Double, lon: Double)
+        /** Route from where I am to [friend] (or, while picking an end on the map, set that end); the end follows them. */
+        fun routeToFriend(friend: Friend)
+        /** Every friends poll that came back: a route end set on a friend moves with them. */
+        fun onFriendsUpdated(friends: List<Friend>)
     }
 
     private val store = FriendAccountStore(activity)
     private val handler = Handler(Looper.getMainLooper())
     private var api: FriendApi? = null
     private var screen: ScreenFriendsBinding? = null
-    private var sheet: BottomSheetDialog? = null
 
     /** Read from the preferences on the first start; null = no ID (the feature is off). */
     private var account: FriendAccount? = null
@@ -127,7 +124,6 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
     fun dispose() {
         handler.removeCallbacksAndMessages(null)
         api?.cancelAll()
-        sheet?.dismiss()
     }
 
     fun onTabChanged(tab: MainTab) {
@@ -183,6 +179,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
                 showProblem(null)
                 showOnMap()
                 render()
+                host.onFriendsUpdated(friends)
             } else if (code == 401) {
                 handled(code)
             } else if (code == null || code == 503) {
@@ -315,29 +312,12 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         }
     }
 
-    /** The friend under a tap on the map; null while no friend layer exists. */
+    /** The friend under a tap on the map; null while no friend layer exists or friends are hidden. */
     fun friendAt(screen: PointF, slop: Float): Friend? {
         if (!mapVisible) return null
         val map = host.map() ?: return null
         val id = host.layers()?.friends?.friendAt(map, screen, slop) ?: return null
         return friends.firstOrNull { it.userId == id }
-    }
-
-    fun showSheet(friend: Friend) {
-        val loc = friend.location ?: return
-        val binding = SheetFriendBinding.inflate(activity.layoutInflater)
-        binding.friendSheetName.text = friend.nickname
-        binding.friendSheetUpdated.text = activity.getString(
-            R.string.friends_sheet_updated, FriendsText.ago(loc.updatedAtMs, System.currentTimeMillis()), loc.accuracyM.toInt(),
-        )
-        val dialog = BottomSheetDialog(activity).apply { setContentView(binding.root) }
-        binding.friendSheetRoute.setOnClickListener {
-            dialog.dismiss()
-            host.routeTo(friend.nickname, loc.lat, loc.lon)
-        }
-        sheet?.dismiss()
-        sheet = dialog
-        dialog.show()
     }
 
     // ---- the tab ----
@@ -468,7 +448,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         friends.forEach { friend ->
             val loc = friend.location?.takeIf { FriendsText.isFresh(it.updatedAtMs, now) }
             val line = row(b.friendsList, friend.nickname, FriendsText.friendStatus(friend, now),
-                loc?.let { { host.showOnMap(it.lat, it.lon); showSheet(friend) } })
+                loc?.let { { host.routeToFriend(friend) } })
             line.addTextButton(R.string.friends_unfriend, R.color.text_secondary) { confirmUnfriend(friend) }
         }
     }
@@ -635,7 +615,6 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         requests = FriendRequests(emptyList(), emptyList())
         problem = null
         sending = false
-        sheet?.dismiss()
         host.layers()?.dropFriends()
         render()
         onActiveChanged(false)

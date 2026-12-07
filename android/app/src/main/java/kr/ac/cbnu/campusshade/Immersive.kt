@@ -11,8 +11,8 @@ enum class MapTapAction {
     CLOSE_SEARCH_RESULTS,
     CLOSE_SELECTION,
     OPEN_SENSOR,
-    /** A friend's dot: their sheet (nickname, when, 여기까지 길찾기). */
-    OPEN_FRIEND,
+    /** A friend's square: route from 내 위치 to them (the end follows them). */
+    ROUTE_TO_FRIEND,
     SELECT_ROUTE,
     SELECT_BUILDING,
     /** The selection card lives in the hidden UI, so selecting brings the UI back. */
@@ -21,6 +21,8 @@ enum class MapTapAction {
     SHOW_UI,
     /** "Pick on map" from the route sheet: the tap (building or point) sets that end. */
     PICK_ROUTE_END,
+    /** "Pick on map" landing on a friend's square: that end follows the friend. */
+    PICK_FRIEND,
 }
 
 /** The screen edge a floating control slides out through in immersive mode. */
@@ -42,8 +44,8 @@ object Immersive {
      * anything (null: nothing to do), so immersive mode never toggles.
      * While [picking] an end from the route sheet's title, any tap sets it
      * (a sensor dot or a route line too), before anything else closes.
-     * A friend's dot acts like a sensor dot, except while navigating (the
-     * friend sheet offers a new route).
+     * A friend's square routes to that friend (or, while picking, sets the
+     * picked end to them); while navigating it does nothing.
      */
     fun onMapTap(
         uiHidden: Boolean,
@@ -60,10 +62,10 @@ object Immersive {
                 else -> null
             }
         }
-        if (picking) return MapTapAction.PICK_ROUTE_END
+        if (picking) return if (target == TapTarget.FRIEND) MapTapAction.PICK_FRIEND else MapTapAction.PICK_ROUTE_END
         if (uiHidden) {
             return when (target) {
-                TapTarget.FRIEND -> MapTapAction.OPEN_FRIEND
+                TapTarget.FRIEND -> MapTapAction.ROUTE_TO_FRIEND
                 TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
                 TapTarget.ROUTE -> MapTapAction.SELECT_ROUTE
                 TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING_AND_SHOW_UI
@@ -72,7 +74,7 @@ object Immersive {
         }
         if (searchResultsOpen) return MapTapAction.CLOSE_SEARCH_RESULTS
         return when (target) {
-            TapTarget.FRIEND -> MapTapAction.OPEN_FRIEND
+            TapTarget.FRIEND -> MapTapAction.ROUTE_TO_FRIEND
             TapTarget.SENSOR -> MapTapAction.OPEN_SENSOR
             TapTarget.ROUTE -> MapTapAction.SELECT_ROUTE
             TapTarget.BUILDING -> MapTapAction.SELECT_BUILDING

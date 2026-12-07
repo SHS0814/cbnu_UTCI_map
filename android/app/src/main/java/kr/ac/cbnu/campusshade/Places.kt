@@ -4,8 +4,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.android.geometry.LatLng
 
-/** A place a route can start or end at: a building, or a point long-pressed on the map. */
-data class Place(val name: String, val point: LatLng)
+/**
+ * A place a route can start or end at: a building, a point long-pressed on the
+ * map, or a friend ([friendId] set: the end follows them as they move).
+ */
+data class Place(val name: String, val point: LatLng, val friendId: String? = null)
 
 object Places {
     /**
