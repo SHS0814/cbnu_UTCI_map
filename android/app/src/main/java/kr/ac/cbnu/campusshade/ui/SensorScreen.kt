@@ -74,10 +74,13 @@ class SensorScreen(
     fun onShown() = showStatus()
 
     private fun showStatus() {
-        binding.bleCollectNote.text = BleStatusText.describe(status)
+        val note = BleStatusText.describe(status)
+        binding.bleCollectNote.text = note
+        binding.bleCollectNote.visibility = if (note.isEmpty()) View.GONE else View.VISIBLE
         val details = if (status.state == BleStatus.State.OFF && status.readings == 0) emptyList()
         else BleStatusText.details(status) + activity.getString(R.string.sensors_sender, BleCollector.senderId(activity))
         binding.bleDetails.text = details.joinToString("\n")
+        binding.bleDetails.visibility = if (details.isEmpty()) View.GONE else View.VISIBLE
         val now = System.currentTimeMillis()
         binding.nearbyList.text = if (status.nearby.isEmpty()) activity.getString(R.string.sensors_nearby_none)
         else status.nearby.joinToString("\n") { BleStatusText.nearbyRow(it, now) }
@@ -91,21 +94,23 @@ class SensorScreen(
     fun showCampusSensors(sites: List<SensorSite>?) {
         val list = binding.campusSensorsList
         list.removeAllViews()
-        binding.campusSensorsNote.setText(if (sites == null) R.string.sensors_campus_empty else R.string.sensors_campus_note)
+        // 목록이 있으면 안내 문구 없이 카드만 보여 준다.
+        binding.campusSensorsNote.setText(R.string.sensors_campus_empty)
+        binding.campusSensorsNote.visibility = if (sites == null) View.VISIBLE else View.GONE
         val density = activity.resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
         sites.orEmpty().sortedBy { it.name }.chunked(2).forEach { pair ->
             val line = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEachIndexed { i, site ->
                 line.addView(sensorCard(site, ::dp), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                    if (i == 0) marginEnd = dp(5) else marginStart = dp(5)
+                    if (i == 0) marginEnd = dp(4) else marginStart = dp(4)
                 })
             }
             if (pair.size == 1) {
                 line.addView(Space(activity), LinearLayout.LayoutParams(0, 0, 1f).apply { marginStart = dp(5) })
             }
             list.addView(line, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(10)
+                bottomMargin = dp(8)
             })
         }
     }
@@ -116,8 +121,9 @@ class SensorScreen(
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_ui_card_tap)
-            setPadding(dp(14), dp(12), dp(10), dp(14))
-            minimumHeight = dp(70)
+            // 한 화면에 들어가도록 낮은 카드
+            setPadding(dp(14), dp(9), dp(10), dp(10))
+            minimumHeight = dp(0)
             isClickable = true
             isFocusable = true
             setOnClickListener { onOpenSensor(site) }
@@ -149,7 +155,7 @@ class SensorScreen(
             textSize = if (none) 12f else 13f
             if (!none) typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(12)
+            topMargin = dp(4)
         })
         return card
     }
