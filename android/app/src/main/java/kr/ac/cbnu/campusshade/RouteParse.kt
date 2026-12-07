@@ -47,6 +47,7 @@ object RouteParse {
             strongHeatMinutes = p.optDouble("strong_heat_minutes", 0.0),
             coordinates = line,
             exposure = exposure(p.optJSONArray("exposure")),
+            meanUtci = p.optDouble("mean_utci", Double.NaN),
         )
     }
 
