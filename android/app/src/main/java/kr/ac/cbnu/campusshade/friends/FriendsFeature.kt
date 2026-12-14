@@ -170,7 +170,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         return true
     }
 
-    private fun refreshFriends() {
+    private fun refreshFriends(then: ((List<Friend>) -> Unit)? = null) {
         val token = account?.token ?: return
         api().request("GET", "api/friends", token) { code, body ->
             if (code == 200 && body != null) {
@@ -180,6 +180,7 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
                 showOnMap()
                 render()
                 host.onFriendsUpdated(friends)
+                then?.invoke(friends)
             } else if (code == 401) {
                 handled(code)
             } else if (code == null || code == 503) {
@@ -199,8 +200,8 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
         }
     }
 
-    private fun refreshAll() {
-        refreshFriends()
+    private fun refreshAll(then: ((List<Friend>) -> Unit)? = null) {
+        refreshFriends(then)
         refreshRequests()
     }
 
@@ -541,12 +542,18 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
             when (status) {
                 200 -> {
                     b.friendsCodeInput.text = null
-                    toast(when (body?.optString("status")) {
-                        "accepted" -> activity.getString(R.string.friends_request_accepted, name)
-                        "already_friends" -> activity.getString(R.string.friends_already, name)
-                        else -> activity.getString(R.string.friends_request_sent, name)
-                    })
-                    refreshAll()
+                    val result = body?.optString("status")
+                    // 결과는 1.5초 뒤에 보여 준다: 그사이 상대가 수락하면 친구로 바로 뜬다.
+                    handler.postDelayed({
+                        refreshAll { list ->
+                            val nowFriend = list.any { it.nickname == name }
+                            toast(when {
+                                result == "already_friends" -> activity.getString(R.string.friends_already, name)
+                                result == "accepted" || nowFriend -> activity.getString(R.string.friends_request_accepted, name)
+                                else -> activity.getString(R.string.friends_request_sent, name)
+                            })
+                        }
+                    }, ADD_RESULT_DELAY_MS)
                 }
                 404 -> toast(R.string.friends_unknown_code)
                 400 -> toast(R.string.friends_own_code)
@@ -630,5 +637,6 @@ class FriendsFeature(private val activity: AppCompatActivity, private val host: 
 
     private companion object {
         const val STALE_FIX_MS = 2 * 60_000L
+        const val ADD_RESULT_DELAY_MS = 1_500L
     }
 }

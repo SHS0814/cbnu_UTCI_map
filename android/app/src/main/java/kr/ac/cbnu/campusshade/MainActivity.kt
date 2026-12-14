@@ -141,6 +141,8 @@ class MainActivity : AppCompatActivity() {
         override fun onSuccess(result: LocationEngineResult?) {
             result?.lastLocation?.let {
                 myLocation = it
+                // 출발지·도착지를 고르다 내 위치 버튼을 눌렀는데 위치가 아직 없었다면, 첫 위치로 채운다.
+                pickMineRole?.let { role -> pickMineRole = null; if (pickRole == role) setRouteEndToMe(role, it) }
                 updateFeltHere()
                 if (navigating) onNavLocation(it)
                 friends.onLocation()
@@ -155,6 +157,7 @@ class MainActivity : AppCompatActivity() {
     private var routeEnd: Place? = null
     // 경로 시트 제목에서 이름을 눌러 지도에서 고르는 중인 끝 (다음 지도 탭이 정한다)
     private var pickRole: RouteRole? = null
+    private var pickMineRole: RouteRole? = null
     private val pickBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = setPickRole(null)
     }
@@ -730,6 +733,14 @@ class MainActivity : AppCompatActivity() {
 
     // ---- 내 위치 ----
 
+    private fun setRouteEndToMe(role: RouteRole, here: Location) {
+        val place = Place(getString(R.string.next_class_my_location), LatLng(here.latitude, here.longitude))
+        if (role == RouteRole.START) routeStart = place else routeEnd = place
+        search.hideResults()
+        search.hideSelection()
+        onRouteEndsChanged()
+    }
+
     private fun onMyLocationClicked() {
         if (navigating) {
             // 지도를 움직여 따라가기가 풀렸으면 다시 따라간다.
@@ -739,6 +750,11 @@ class MainActivity : AppCompatActivity() {
         if (hasLocationPermission()) {
             feltHere.requestFlash()
             showMyLocation()
+            // 지도에서 출발지·도착지를 고르는 중이면 내 위치를 그 끝으로 고른다.
+            pickRole?.let { role ->
+                val here = myLocation
+                if (here != null) setRouteEndToMe(role, here) else pickMineRole = role
+            }
         } else {
             locationPermissionRequest.launch(
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)

@@ -48,9 +48,23 @@ class SensorPacketsTest {
     @Test fun rejectsLabPacketOfWrongLength() {
         val good = bytes("4305640270d2bb6a")
         assertTrue(SensorPackets.parse("sensor 5", mac, good.copyOf(7), t0) is ParseResult.Rejected)
+        assertTrue(SensorPackets.parse("sensor 5", mac, good.copyOf(3), t0) is ParseResult.Rejected)
+        assertTrue(SensorPackets.parse("sensor 5", mac, good.copyOf(5), t0) is ParseResult.Rejected)
         assertTrue(SensorPackets.parse("sensor 5", mac, good.copyOf(9), t0) is ParseResult.Rejected)
         assertTrue(SensorPackets.parse("sensor 5", mac, ByteArray(0), t0) is ParseResult.Rejected)
         assertTrue(SensorPackets.parse("sensor 5", mac, null, t0) is ParseResult.Rejected)
+    }
+
+    @Test fun parsesShortLabPacketWithPhoneTime() {
+        // sensor 04 on campus: 84049705 = 0x0484 (11.56 °C), 0x0597 (1431 ppm), no timestamp
+        val packet = ok(SensorPackets.parse("sensor 4", mac, bytes("84049705"), t0)) as SensorPacket.Lab
+        assertEquals("sensor 04", packet.sensor)
+        assertEquals(11.56, packet.tempC, 1e-9)
+        assertEquals(1431, packet.co2)
+        assertEquals(t0, packet.timestamp)
+        // out-of-range values are still rejected in the short form
+        assertTrue(SensorPackets.parse("sensor 4", mac, bytes("ff7f9705"), t0) is ParseResult.Rejected)
+        assertTrue(SensorPackets.parse("sensor 4", mac, bytes("8404ffff"), t0) is ParseResult.Rejected)
     }
 
     @Test fun rejectsImplausibleLabValues() {
