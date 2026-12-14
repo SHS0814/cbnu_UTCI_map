@@ -54,7 +54,10 @@ sealed interface ParseResult {
 /**
  * Pure parser for the 0x181A service data of the campus sensors.
  *
- * Lab sensors ("sensor #"): 8 bytes = temperature (2) + co2 (2) + timestamp (4).
+ * Lab sensors ("sensor #"): 8 bytes = temperature (2) + co2 (2) + timestamp (4),
+ * or 4 bytes = temperature (2) + co2 (2) with no timestamp; on campus sensor 04
+ * sends the 4-byte form (84049705 = 11.56 °C, 1431 ppm), which is then stamped
+ * with the phone's time.
  * The API document gives only the field sizes. We read them like every other
  * packet in this course: little-endian, temperature as int16 × 100 (°C), co2 as
  * uint16 ppm, timestamp as uint32 unix seconds. Anything outside physical
@@ -68,6 +71,7 @@ sealed interface ParseResult {
  */
 object SensorPackets {
     const val LAB_LENGTH = 8
+    const val LAB_SHORT_LENGTH = 4
     const val OPENSRC_LENGTH = 13
 
     /** Lab sensor numbers 1..34; these five are the open-source sensors' slots. */
@@ -111,13 +115,15 @@ object SensorPackets {
 
     private fun parseLab(sensor: String, mac: String, data: ByteArray?, nowSec: Long): ParseResult {
         if (data == null) return ParseResult.Rejected("$sensor: no 0x181A service data")
-        if (data.size != LAB_LENGTH) {
-            return ParseResult.Rejected("$sensor: ${data.size} bytes, expected $LAB_LENGTH (${hex(data)})")
+        if (data.size != LAB_LENGTH && data.size != LAB_SHORT_LENGTH) {
+            return ParseResult.Rejected(
+                "$sensor: ${data.size} bytes, expected $LAB_LENGTH or $LAB_SHORT_LENGTH (${hex(data)})",
+            )
         }
         val buf = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
         val temp = buf.short / 100.0
         val co2 = buf.short.toInt() and 0xFFFF
-        val ts = buf.int.toLong() and 0xFFFFFFFFL
+        val ts = if (data.size == LAB_LENGTH) buf.int.toLong() and 0xFFFFFFFFL else nowSec
         if (temp < MIN_TEMP_C || temp > MAX_TEMP_C) {
             return ParseResult.Rejected("$sensor: temperature $temp out of range (${hex(data)})")
         }
