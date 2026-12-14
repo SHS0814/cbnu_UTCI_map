@@ -107,26 +107,7 @@
                 app:useMaterialThemeColors="false" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/bleCollectNote"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:layout_marginTop="8dp"
-            android:paddingHorizontal="20dp"
-            android:textColor="@color/ui_sub"
-            android:textSize="12sp" />
 
-        <TextView
-            android:id="@+id/bleDetails"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:layout_marginTop="4dp"
-            android:paddingHorizontal="20dp"
-            android:textColor="@color/ui_sub"
-            android:textIsSelectable="true"
-            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/nearbyTitle"

@@ -74,13 +74,6 @@ class SensorScreen(
     fun onShown() = showStatus()
 
     private fun showStatus() {
-        val note = BleStatusText.describe(status)
-        binding.bleCollectNote.text = note
-        binding.bleCollectNote.visibility = if (note.isEmpty()) View.GONE else View.VISIBLE
-        val details = if (status.state == BleStatus.State.OFF && status.readings == 0) emptyList()
-        else BleStatusText.details(status) + activity.getString(R.string.sensors_sender, BleCollector.senderId(activity))
-        binding.bleDetails.text = details.joinToString("\n")
-        binding.bleDetails.visibility = if (details.isEmpty()) View.GONE else View.VISIBLE
         val now = System.currentTimeMillis()
         binding.nearbyList.text = if (status.nearby.isEmpty()) activity.getString(R.string.sensors_nearby_none)
         else status.nearby.joinToString("\n") { BleStatusText.nearbyRow(it, now) }
